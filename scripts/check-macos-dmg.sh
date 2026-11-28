@@ -38,7 +38,7 @@ identifier=$(read_plist CFBundleIdentifier)
 [[ $identifier == com.mitsumoridesk.desktop ]]
 [[ $(read_plist CFBundleShortVersionString) == "$(node -p 'require(process.argv[1]).version' "$root/package.json")" ]]
 binary="$app/Contents/MacOS/$(read_plist CFBundleExecutable)"
-lipo -verify_arch arm64 x86_64 "$binary"
+lipo "$binary" -verify_arch arm64 x86_64
 echo "Installer contains a universal macOS app with the expected identifier and version"
 
 db_dir="$HOME/Library/Application Support/$identifier"
