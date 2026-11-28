@@ -5,22 +5,27 @@ import { iosStore } from "@/infrastructure/ios/ios";
 export function PurchasePage() {
   const [unlocked, setUnlocked] = useState(false);
   const [price, setPrice] = useState<string>();
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState(true);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
 
   useEffect(() => {
     let active = true;
-    void iosStore("offer").then(
-      (state) => {
-        if (!active) return;
-        setUnlocked(state.unlocked);
-        setPrice(state.price);
-      },
-      () => {
-        if (active) setError("価格を読み込めませんでした。通信環境を確認して再度お試しください。");
-      },
-    );
+    void iosStore("offer")
+      .then(
+        (state) => {
+          if (!active) return;
+          setUnlocked(state.unlocked);
+          setPrice(state.price);
+        },
+        () => {
+          if (active)
+            setError("価格を読み込めませんでした。通信環境を確認して再度お試しください。");
+        },
+      )
+      .finally(() => {
+        if (active) setBusy(false);
+      });
     return () => {
       active = false;
     };

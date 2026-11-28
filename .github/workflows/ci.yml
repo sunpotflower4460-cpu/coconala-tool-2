@@ -79,7 +79,8 @@ jobs:
   e2e-tauri:
     name: E2E (実Tauriアプリ、Linux)
     needs: [frontend, rust]
-    runs-on: ubuntu-latest
+    # webkit2gtk-driver is available on 24.04; Ubuntu 26.04 has no install candidate.
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - name: Install system dependencies
