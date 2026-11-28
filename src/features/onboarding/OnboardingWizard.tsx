@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { createCatalogItem } from "@/application/commands/catalog-item.commands";
 import { createClient } from "@/application/commands/client.commands";
 import { saveEstimateDraft } from "@/application/commands/save-estimate-draft.command";
@@ -24,6 +24,8 @@ const STEP_LABELS: Record<Step, string> = {
   practice: "練習見積",
   done: "完了",
 };
+
+const visibleSteps = isIos ? STEPS.filter((step) => step !== "practice") : STEPS;
 
 const ROUNDING_LABELS: Record<RoundingMode, string> = {
   floor: "切り捨て(推奨)",
@@ -54,7 +56,7 @@ export function OnboardingWizard() {
     void getAppSettings(db).then((settings) => {
       setRoundingMode(settings.roundingMode);
       if (!settings.onboardingCompleted && isStep(settings.onboardingStep)) {
-        setStep(settings.onboardingStep);
+        setStep(isIos && settings.onboardingStep === "practice" ? "done" : settings.onboardingStep);
       }
       setLoaded(true);
     });
@@ -66,7 +68,7 @@ export function OnboardingWizard() {
     void updateAppSettings(db, { onboardingStep: next });
   }
 
-  const currentIndex = STEPS.indexOf(step);
+  const currentIndex = visibleSteps.indexOf(step);
 
   async function handleSaveTax(event: FormEvent) {
     event.preventDefault();
@@ -176,7 +178,7 @@ export function OnboardingWizard() {
   return (
     <div style={{ maxWidth: 640, margin: "0 auto", padding: "2rem" }}>
       <ol className="onboarding-progress" aria-label="初回設定の進み具合">
-        {STEPS.filter((s) => !isIos || s !== "practice").map((s, index) => (
+        {visibleSteps.map((s, index) => (
           <li key={s} aria-current={s === step ? "step" : undefined}>
             {index + 1}. {STEP_LABELS[s]}
             {index < currentIndex && " ✓"}
@@ -184,10 +186,15 @@ export function OnboardingWizard() {
         ))}
       </ol>
       <p>
-        ステップ {currentIndex + 1}/{STEPS.length}: {STEP_LABELS[step]}
+        ステップ {currentIndex + 1}/{visibleSteps.length}: {STEP_LABELS[step]}
       </p>
       <p className="hint">
-        途中で他の画面へ移動しても、続きから再開できます。左のメニューから「ホーム」に戻っても構いません。
+        途中で他の画面へ移動しても、続きから再開できます。
+        {isIos ? (
+          <Link to="/">ホームに戻る</Link>
+        ) : (
+          "左のメニューから「ホーム」に戻っても構いません。"
+        )}
       </p>
       {errorMessage && <ErrorBanner message={errorMessage} />}
 
