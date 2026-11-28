@@ -1,8 +1,17 @@
+import { ArrowLeft, Check, CreditCard } from "lucide-react";
+import { ErrorBanner } from "@/components/feedback/ErrorBanner";
+import { PageHeading } from "@/components/layout/PageHeading";
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { iosStore } from "@/infrastructure/ios/ios";
 
 export function PurchasePage() {
+  const state: unknown = useLocation().state;
+  const requestedPath = (state as { returnTo?: unknown } | null)?.returnTo;
+  const returnTo =
+    typeof requestedPath === "string" && /^\/(estimates|documents)\/\d+$/.test(requestedPath)
+      ? requestedPath
+      : "/estimates";
   const [unlocked, setUnlocked] = useState(false);
   const [price, setPrice] = useState<string>();
   const [busy, setBusy] = useState(true);
@@ -51,34 +60,61 @@ export function PurchasePage() {
   }
 
   return (
-    <div>
-      <h1>買い切り版</h1>
-      <p>
-        見積書は1件まで無料で発行できます。買い切り版では見積書の発行件数の上限がなくなり、請求書・納品書・領収書も作成できます。
-      </p>
-      {unlocked ? (
-        <p role="status">購入済みです。すべての帳票を作成できます。</p>
-      ) : (
-        <div className="ios-actions">
-          {price ? (
-            <button type="button" disabled={busy} onClick={() => void handleStore("purchase")}>
-              {price}で購入する
+    <div className="page purchase-page">
+      <Link className="text-link editor-breadcrumb" to={returnTo}>
+        <ArrowLeft aria-hidden="true" />
+        {returnTo === "/estimates" ? "見積書一覧へ" : "書類に戻る"}
+      </Link>
+      <PageHeading title="買い切り版" />
+      <section className="surface panel purchase-card">
+        <span className="feature-icon icon-mint">
+          <CreditCard aria-hidden="true" />
+        </span>
+        <h2>すべての帳票を作成</h2>
+        <p className="muted">無料で見積書を1件発行できます。買い切り購入のお支払いは1回です。</p>
+        <ul className="purchase-benefits">
+          <li>
+            <Check aria-hidden="true" />
+            2件目以降の見積書を発行
+          </li>
+          <li>
+            <Check aria-hidden="true" />
+            請求書・納品書・領収書を作成
+          </li>
+        </ul>
+        {unlocked ? (
+          <p className="purchase-success" role="status">
+            購入済みです。すべての帳票を作成できます。
+          </p>
+        ) : (
+          <div className="ios-actions">
+            {price ? (
+              <button
+                className="button-primary"
+                type="button"
+                disabled={busy}
+                onClick={() => void handleStore("purchase")}
+              >
+                {price}で購入する
+              </button>
+            ) : (
+              <button
+                className="button-primary"
+                type="button"
+                disabled={busy}
+                onClick={() => void handleStore("offer")}
+              >
+                {busy ? "価格を確認中…" : "価格を確認する"}
+              </button>
+            )}
+            <button type="button" disabled={busy} onClick={() => void handleStore("restore")}>
+              購入を復元する
             </button>
-          ) : (
-            <button type="button" disabled={busy} onClick={() => void handleStore("offer")}>
-              価格を確認する
-            </button>
-          )}
-          <button type="button" disabled={busy} onClick={() => void handleStore("restore")}>
-            購入を復元する
-          </button>
-        </div>
-      )}
-      {message && <p role="status">{message}</p>}
-      {error && <p role="alert">{error}</p>}
-      <p>
-        <Link to="/estimates">見積書一覧へ</Link>
-      </p>
+          </div>
+        )}
+        {message && <p role="status">{message}</p>}
+        {error && <ErrorBanner message={error} />}
+      </section>
     </div>
   );
 }

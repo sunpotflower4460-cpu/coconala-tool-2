@@ -1,4 +1,6 @@
-import { useCallback, useEffect, useState } from "react";
+import { Plus, Search } from "lucide-react";
+import { PageHeading } from "@/components/layout/PageHeading";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { deleteCatalogItem } from "@/application/commands/catalog-item.commands";
 import { listCatalogItems } from "@/application/queries/list-catalog-items.query";
@@ -16,24 +18,26 @@ export function CatalogListPage() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [pendingDeleteId, setPendingDeleteId] = useState<number | null>(null);
 
-  const reload = useCallback(
-    (query: string) => {
-      listCatalogItems(db, { search: query })
-        .then(setItems)
-        .catch(() => setErrorMessage("価格表の取得に失敗しました"));
-    },
-    [db],
-  );
+  const [revision, setRevision] = useState(0);
+  const [loadedSearch, setLoadedSearch] = useState<string | null>(null);
 
   useEffect(() => {
-    reload(search);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  function handleSearchChange(value: string) {
-    setSearch(value);
-    reload(value);
-  }
+    let active = true;
+    void listCatalogItems(db, { search }).then(
+      (results) => {
+        if (active) {
+          setItems(results);
+          setLoadedSearch(search);
+        }
+      },
+      () => {
+        if (active) setErrorMessage("価格表の取得に失敗しました");
+      },
+    );
+    return () => {
+      active = false;
+    };
+  }, [db, revision, search]);
 
   async function handleDelete() {
     if (pendingDeleteId === null) return;
@@ -43,59 +47,93 @@ export function CatalogListPage() {
       setErrorMessage(result.error.message);
       return;
     }
-    reload(search);
+    setErrorMessage(null);
+    setRevision((current) => current + 1);
   }
 
   return (
-    <div>
-      <h1>価格表</h1>
+    <div className="page">
+      <PageHeading
+        title="価格表"
+        actions={
+          <Link className="button button-primary" to="/catalog/new">
+            <Plus aria-hidden="true" />
+            新しい商品を登録
+          </Link>
+        }
+      />
       {errorMessage && <ErrorBanner message={errorMessage} />}
-      <div style={{ display: "flex", justifyContent: "space-between", margin: "1rem 0" }}>
-        <input
-          type="search"
-          aria-label="商品名で検索"
-          placeholder="商品名で検索"
-          value={search}
-          onChange={(event) => handleSearchChange(event.target.value)}
-        />
-        <Link to="/catalog/new">
-          <button type="button">新しい商品を登録</button>
-        </Link>
-      </div>
-
-      {items.length === 0 ? (
-        <p>登録されている商品がありません。</p>
-      ) : (
-        <table>
-          <thead>
-            <tr>
-              <th>商品名</th>
-              <th>単価</th>
-              <th>単位</th>
-              <th>税区分</th>
-              <th>状態</th>
-              <th aria-hidden="true"></th>
-            </tr>
-          </thead>
-          <tbody>
-            {items.map((item) => (
-              <tr key={item.id}>
-                <td>{item.name}</td>
-                <td>{formatYen(item.unitPriceYen)}</td>
-                <td>{item.unit ?? "-"}</td>
-                <td>{TAX_CATEGORY_LABELS[item.taxCategory]}</td>
-                <td>{item.isActive ? "有効" : "無効"}</td>
-                <td>
-                  <Link to={`/catalog/${item.id}/edit`}>編集</Link>{" "}
-                  <button type="button" onClick={() => setPendingDeleteId(item.id)}>
-                    削除
-                  </button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
+      <section className="surface list-surface">
+        <div className="list-toolbar">
+          <label className="search-field">
+            <Search aria-hidden="true" />
+            <input
+              type="search"
+              aria-label="商品名で検索"
+              placeholder="商品名で検索"
+              value={search}
+              onChange={(event) => {
+                setSearch(event.target.value);
+                setErrorMessage(null);
+              }}
+            />
+          </label>
+          {loadedSearch === search && (
+            <span className="result-count" role="status">
+              {items.length}件
+            </span>
+          )}
+        </div>
+        {loadedSearch !== search ? (
+          !errorMessage && (
+            <p className="empty-state" role="status">
+              読み込み中…
+            </p>
+          )
+        ) : items.length === 0 ? (
+          <p className="empty-state">
+            {search ? "検索条件に一致する商品がありません。" : "登録されている商品がありません。"}
+          </p>
+        ) : (
+          <div className="data-table-wrap">
+            <table className="data-table master-table">
+              <thead>
+                <tr>
+                  <th>商品名</th>
+                  <th>単価</th>
+                  <th>単位</th>
+                  <th>税区分</th>
+                  <th>状態</th>
+                  <th aria-hidden="true"></th>
+                </tr>
+              </thead>
+              <tbody>
+                {items.map((item) => (
+                  <tr key={item.id}>
+                    <td>{item.name}</td>
+                    <td>{formatYen(item.unitPriceYen)}</td>
+                    <td>{item.unit ?? "-"}</td>
+                    <td>{TAX_CATEGORY_LABELS[item.taxCategory]}</td>
+                    <td>{item.isActive ? "有効" : "無効"}</td>
+                    <td>
+                      <Link to={`/catalog/${item.id}/edit`} className="row-link">
+                        編集
+                      </Link>{" "}
+                      <button
+                        className="button-quiet"
+                        type="button"
+                        onClick={() => setPendingDeleteId(item.id)}
+                      >
+                        削除
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
 
       <ConfirmDialog
         open={pendingDeleteId !== null}

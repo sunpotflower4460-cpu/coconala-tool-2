@@ -24,7 +24,7 @@ test("バックアップ作成後にデータを変えても、復元と再起�
 
   await clickNav(client, "顧客");
   await waitForRootText(client, /顧客一覧/, 10000);
-  await client.$("button=新しい顧客を登録").click();
+  await client.$("a=新しい顧客を登録").click();
   await client.$("#client-name").waitForDisplayed({ timeout: 10000 });
   await client.$("#client-name").setValue("復元前に追加した顧客");
   await client.$("button=保存する").click();

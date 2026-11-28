@@ -55,7 +55,7 @@ test("見積を発行し、請求書・納品書・領収書へ変換しても�
   assert.doesNotMatch(previewText, /変更後の工房名/, "発行後の会社名変更は過去帳票に反映されない");
   assert.match(previewText, /￥11,000/, "発行時の合計が印刷プレビューでも残る");
 
-  await client.$("button=ホームに戻る").click();
+  await client.$("a=書類に戻る").click();
   await openEstimateList(client);
   await waitForRootText(client, /発行済み/, 10000);
   await client.$("a=開く").click();

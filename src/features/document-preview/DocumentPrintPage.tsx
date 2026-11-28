@@ -1,3 +1,4 @@
+import { ArrowLeft, Printer, Share2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { getAppSettings } from "@/application/queries/get-app-settings.query";
@@ -176,32 +177,31 @@ export function DocumentPrintPage() {
   }
 
   return (
-    <div className={isIos ? "ios-print" : undefined}>
+    <div className={`print-view${isIos ? " ios-print" : ""}`}>
       <div className="no-print print-toolbar">
         <Link
-          to={
-            isIos
-              ? state.props.isDraftPreview
-                ? `/estimates/${documentId}`
-                : `/documents/${documentId}`
-              : "/"
-          }
+          className="button"
+          to={state.props.isDraftPreview ? `/estimates/${documentId}` : `/documents/${documentId}`}
         >
-          <button type="button">{isIos ? "書類に戻る" : "ホームに戻る"}</button>
-        </Link>{" "}
+          <ArrowLeft aria-hidden="true" />
+          書類に戻る
+        </Link>
         {isIos ? (
           !state.props.isDraftPreview && (
             <button
+              className="button-primary"
               type="button"
               disabled={sharing}
               onClick={() => void handleShare(state.props.documentNumber)}
             >
+              <Share2 aria-hidden="true" />
               PDFを共有する
             </button>
           )
         ) : (
-          <button type="button" onClick={() => window.print()}>
-            印刷する(PDFとして保存もこちらから)
+          <button className="button-primary" type="button" onClick={() => window.print()}>
+            <Printer aria-hidden="true" />
+            印刷・PDF保存
           </button>
         )}
         {shareError && <p role="alert">{shareError}</p>}

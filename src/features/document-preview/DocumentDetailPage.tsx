@@ -1,3 +1,7 @@
+import { ArrowLeft, ArrowRight, Copy, Eye } from "lucide-react";
+import { DocumentStatusBadge } from "@/components/documents/DocumentTable";
+import { ConfirmDialog } from "@/components/feedback/ConfirmDialog";
+import { PageHeading } from "@/components/layout/PageHeading";
 import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { convertDocument } from "@/application/commands/convert-document.command";
@@ -29,10 +33,21 @@ export function DocumentDetailPage() {
   const [events, setEvents] = useState<DocumentEvent[]>([]);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [loaded, setLoaded] = useState(false);
+  const [cancelOpen, setCancelOpen] = useState(false);
 
   const reload = useCallback(() => {
-    void getDocument(db, documentId).then(setDocument);
-    void listDocumentEvents(db, documentId).then(setEvents);
+    void Promise.all([getDocument(db, documentId), listDocumentEvents(db, documentId)]).then(
+      ([value, history]) => {
+        setDocument(value);
+        setEvents(history);
+        setLoaded(true);
+      },
+      () => {
+        setErrorMessage("書類を読み込めませんでした。");
+        setLoaded(true);
+      },
+    );
   }, [db, documentId]);
 
   useEffect(() => {
@@ -63,7 +78,7 @@ export function DocumentDetailPage() {
       }
       if (!store.unlocked) {
         setBusy(false);
-        void navigate("/purchase");
+        void navigate("/purchase", { state: { returnTo: `/documents/${documentId}` } });
         return;
       }
     }
@@ -89,7 +104,14 @@ export function DocumentDetailPage() {
   }
 
   if (!document) {
-    return <p>読み込み中…</p>;
+    return loaded ? (
+      <div className="page">
+        <ErrorBanner message={errorMessage ?? "書類が見つかりません。"} />
+        <Link to="/estimates">見積書一覧へ戻る</Link>
+      </div>
+    ) : (
+      <p role="status">読み込み中…</p>
+    );
   }
 
   if (document.status === "draft") {
@@ -101,95 +123,140 @@ export function DocumentDetailPage() {
     );
   }
 
+  const label = DOCUMENT_TYPE_LABELS[document.documentType];
+  const listPath = {
+    estimate: "/estimates",
+    invoice: "/invoices",
+    delivery_note: "/deliveries",
+    receipt: "/receipts",
+  }[document.documentType];
+  const conversions = isConvertibleStatus(document.status)
+    ? CONVERSION_TARGETS.filter((target) => canConvertDocument(document.documentType, target))
+    : [];
+  const stateActions: [DocumentStatus, string][] = [
+    ["approved", "承認する"],
+    ["rejected", "却下する"],
+    ["paid", "入金済みにする"],
+    ["cancelled", "取消する"],
+  ];
+  const availableActions = stateActions.filter(([status]) =>
+    canTransitionDocumentStatus(document.status, status),
+  );
+
   return (
-    <div>
-      <h1>
-        {DOCUMENT_TYPE_LABELS[document.documentType]} {document.documentNumber}
-      </h1>
+    <div className="page">
+      <Link className="text-link editor-breadcrumb" to={listPath}>
+        <ArrowLeft aria-hidden="true" />
+        {label}一覧
+      </Link>
+      <PageHeading
+        title={`${label} ${document.documentNumber ?? ""}`}
+        actions={
+          <Link className="button button-primary" to={`/documents/${document.id}/print`}>
+            <Eye aria-hidden="true" />
+            {isIos ? "プレビュー・PDF共有" : "印刷プレビューを開く"}
+          </Link>
+        }
+      />
       {errorMessage && <ErrorBanner message={errorMessage} />}
-
-      <p>
-        状態: <strong>{DOCUMENT_STATUS_LABELS[document.status]}</strong>
-      </p>
-      <p>顧客: {document.clientSnapshot?.name ?? "-"}</p>
-      <p>合計金額: {formatYen(document.totalYen)}</p>
-
-      <div style={{ display: "flex", gap: "0.75rem", flexWrap: "wrap", margin: "1rem 0" }}>
-        <Link to={`/documents/${document.id}/print`}>
-          <button type="button">{isIos ? "プレビュー・PDF共有" : "印刷プレビューを開く"}</button>
-        </Link>
-
-        {canTransitionDocumentStatus(document.status, "approved") && (
-          <button type="button" disabled={busy} onClick={() => void handleStatusChange("approved")}>
-            承認する
-          </button>
-        )}
-        {canTransitionDocumentStatus(document.status, "rejected") && (
-          <button type="button" disabled={busy} onClick={() => void handleStatusChange("rejected")}>
-            却下する
-          </button>
-        )}
-        {canTransitionDocumentStatus(document.status, "paid") && (
-          <button type="button" disabled={busy} onClick={() => void handleStatusChange("paid")}>
-            入金済みにする
-          </button>
-        )}
-        {canTransitionDocumentStatus(document.status, "cancelled") && (
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => void handleStatusChange("cancelled")}
-          >
-            取消する
-          </button>
-        )}
-
-        {isConvertibleStatus(document.status) &&
-          CONVERSION_TARGETS.filter((target) =>
-            canConvertDocument(document.documentType, target),
-          ).map((target) => (
+      <div className="surface panel">
+        <dl className="document-overview">
+          <div>
+            <dt>顧客</dt>
+            <dd>{document.clientSnapshot?.name ?? "—"}</dd>
+          </div>
+          <div>
+            <dt>状態</dt>
+            <dd>
+              <DocumentStatusBadge status={document.status} />
+            </dd>
+          </div>
+          <div>
+            <dt>合計金額</dt>
+            <dd className="summary-total">{formatYen(document.totalYen)}</dd>
+          </div>
+        </dl>
+      </div>
+      <section className="surface panel">
+        <h2>帳票の操作</h2>
+        <div className="action-row">
+          {conversions.map((target) => (
             <button
               key={target}
               type="button"
               disabled={busy}
               onClick={() => void handleConvert(target)}
             >
+              <ArrowRight aria-hidden="true" />
               {DOCUMENT_TYPE_LABELS[target]}に変換
             </button>
           ))}
-
-        <button type="button" disabled={busy} onClick={() => void handleDuplicate()}>
-          複製して下書きを作る
-        </button>
-      </div>
-
-      <h2>履歴</h2>
-      {events.length === 0 ? (
-        <p>履歴はありません。</p>
-      ) : (
-        <table>
-          <thead>
-            <tr>
-              <th>日時</th>
-              <th>内容</th>
-              <th>状態変化</th>
-            </tr>
-          </thead>
-          <tbody>
-            {events.map((event) => (
-              <tr key={event.id}>
-                <td>{new Date(event.createdAt).toLocaleString("ja-JP")}</td>
-                <td>{event.note ?? event.eventType}</td>
-                <td>
-                  {event.fromStatus && event.toStatus && event.fromStatus !== event.toStatus
-                    ? `${DOCUMENT_STATUS_LABELS[event.fromStatus as DocumentStatus]} → ${DOCUMENT_STATUS_LABELS[event.toStatus as DocumentStatus]}`
-                    : "-"}
-                </td>
-              </tr>
+          <button type="button" disabled={busy} onClick={() => void handleDuplicate()}>
+            <Copy aria-hidden="true" />
+            複製して下書きを作る
+          </button>
+        </div>
+        {availableActions.length > 0 && (
+          <div className="action-row status-actions">
+            {availableActions.map(([status, action]) => (
+              <button
+                className={status === "cancelled" ? "button-quiet" : undefined}
+                key={status}
+                type="button"
+                disabled={busy}
+                onClick={() =>
+                  status === "cancelled" ? setCancelOpen(true) : void handleStatusChange(status)
+                }
+              >
+                {action}
+              </button>
             ))}
-          </tbody>
-        </table>
-      )}
+          </div>
+        )}
+      </section>
+
+      <section className="surface panel">
+        <h2>履歴</h2>
+        {events.length === 0 ? (
+          <p className="muted">履歴はありません。</p>
+        ) : (
+          <div className="data-table-wrap">
+            <table className="data-table">
+              <thead>
+                <tr>
+                  <th>日時</th>
+                  <th>内容</th>
+                  <th>状態変化</th>
+                </tr>
+              </thead>
+              <tbody>
+                {events.map((event) => (
+                  <tr key={event.id}>
+                    <td>{new Date(event.createdAt).toLocaleString("ja-JP")}</td>
+                    <td>{event.note ?? event.eventType}</td>
+                    <td>
+                      {event.fromStatus && event.toStatus && event.fromStatus !== event.toStatus
+                        ? `${DOCUMENT_STATUS_LABELS[event.fromStatus as DocumentStatus]} → ${DOCUMENT_STATUS_LABELS[event.toStatus as DocumentStatus]}`
+                        : "—"}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+      <ConfirmDialog
+        open={cancelOpen}
+        title="この帳票を取り消しますか？"
+        description="取り消した帳票は履歴に残り、状態を元に戻せません。"
+        confirmLabel="取消する"
+        onCancel={() => setCancelOpen(false)}
+        onConfirm={async () => {
+          await handleStatusChange("cancelled");
+          setCancelOpen(false);
+        }}
+      />
     </div>
   );
 }
