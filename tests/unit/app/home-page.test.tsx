@@ -19,18 +19,18 @@ async function renderHomePage(onboardingCompleted: boolean) {
 }
 
 describe("HomePage", () => {
-  it("初回設定完了後は「今日やること」の4つのクイックアクションを表示する", async () => {
+  it("初回設定完了後は見積作成とクイック操作を表示する", async () => {
     await renderHomePage(true);
-    expect(await screen.findByRole("heading", { name: "今日やること" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "クイック操作" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "新しい見積を作る" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "問い合わせを読み取る" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "顧客を追加" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "価格表を取り込む" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "問い合わせを読み取る" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "顧客を追加" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "価格表を取り込む" })).toBeInTheDocument();
   });
 
   it("初回設定が未完了の場合はクイックアクションを表示しない", async () => {
     await renderHomePage(false);
-    expect(await screen.findByText("まだ初回設定が完了していません。")).toBeInTheDocument();
-    expect(screen.queryByRole("heading", { name: "今日やること" })).not.toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "初回設定をはじめる" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "クイック操作" })).not.toBeInTheDocument();
   });
 });

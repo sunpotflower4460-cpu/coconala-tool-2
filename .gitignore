@@ -31,3 +31,7 @@ src-tauri/gen
 *.njsproj
 *.sln
 *.sw?
+
+# Generated Swift package support
+src-tauri/ios-bridge/.tauri/
+src-tauri/ios-bridge/ios/.build/

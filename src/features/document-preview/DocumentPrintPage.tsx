@@ -1,5 +1,6 @@
+import { ArrowLeft, Printer, Share2 } from "lucide-react";
 import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useLocation, useParams } from "react-router-dom";
 import { getAppSettings } from "@/application/queries/get-app-settings.query";
 import { getCompany } from "@/application/queries/get-company.query";
 import { getDocument } from "@/application/queries/get-document.query";
@@ -8,7 +9,9 @@ import {
   DocumentPrintLayout,
   type DocumentPrintLayoutProps,
 } from "@/components/documents/DocumentPrintLayout";
+import { ErrorBanner } from "@/components/feedback/ErrorBanner";
 import { calculateDocumentTotals } from "@/domain/tax/calculate-document-totals";
+import { isIos, shareIosPdf } from "@/infrastructure/ios/ios";
 import { useDatabase } from "@/infrastructure/database/use-database";
 
 type LoadState =
@@ -20,7 +23,11 @@ export function DocumentPrintPage() {
   const db = useDatabase();
   const { id } = useParams<{ id: string }>();
   const documentId = Number(id);
+  const arrival: unknown = useLocation().state;
+  const fromDraft = (arrival as { fromDraft?: unknown } | null)?.fromDraft === true;
   const [state, setState] = useState<LoadState>({ status: "loading" });
+  const [sharing, setSharing] = useState(false);
+  const [shareError, setShareError] = useState("");
 
   useEffect(() => {
     let cancelled = false;
@@ -154,26 +161,77 @@ export function DocumentPrintPage() {
   }
   if (state.status === "error") {
     return (
-      <p role="alert" style={{ padding: "2rem" }}>
-        {state.message}
-      </p>
+      <main className="onboarding-page">
+        <ErrorBanner message={state.message} />
+        <Link
+          className="button"
+          to={
+            Number.isSafeInteger(documentId) && documentId > 0
+              ? fromDraft
+                ? `/estimates/${documentId}`
+                : `/documents/${documentId}`
+              : "/estimates"
+          }
+        >
+          <ArrowLeft aria-hidden="true" />
+          書類に戻る
+        </Link>
+      </main>
     );
   }
 
+  async function handleShare(number: string | null) {
+    setSharing(true);
+    setShareError("");
+    try {
+      await shareIosPdf(documentId, number);
+    } catch (reason) {
+      setShareError(typeof reason === "string" ? reason : "PDFを共有できませんでした。");
+    } finally {
+      setSharing(false);
+    }
+  }
+
   return (
-    <div>
+    <div className={`print-view${isIos ? " ios-print" : ""}`}>
       <div className="no-print print-toolbar">
-        <Link to="/">
-          <button type="button">ホームに戻る</button>
-        </Link>{" "}
-        <button
-          type="button"
-          onClick={() => {
-            window.print();
-          }}
+        <Link
+          className="button"
+          to={state.props.isDraftPreview ? `/estimates/${documentId}` : `/documents/${documentId}`}
         >
-          印刷する(PDFとして保存もこちらから)
-        </button>
+          <ArrowLeft aria-hidden="true" />
+          書類に戻る
+        </Link>
+        {isIos ? (
+          !state.props.isDraftPreview && (
+            <button
+              className="button-primary"
+              type="button"
+              disabled={sharing}
+              onClick={() => void handleShare(state.props.documentNumber)}
+            >
+              <Share2 aria-hidden="true" />
+              PDFを共有する
+            </button>
+          )
+        ) : (
+          <button className="button-primary" type="button" onClick={() => window.print()}>
+            <Printer aria-hidden="true" />
+            印刷・PDF保存
+          </button>
+        )}
+        <div className="print-guidance">
+          {state.props.isDraftPreview && (
+            <p>下書きのプレビューです。正式な書類にするには、編集画面に戻って発行してください。</p>
+          )}
+          {!isIos && (
+            <p>MacでPDFにするには、印刷画面の「PDF」メニューから「PDFとして保存」を選びます。</p>
+          )}
+          {isIos && !state.props.isDraftPreview && (
+            <p>共有画面から、メールで送信したり「ファイル」に保存したりできます。</p>
+          )}
+        </div>
+        {shareError && <ErrorBanner message={shareError} />}
       </div>
       <DocumentPrintLayout {...state.props} />
     </div>

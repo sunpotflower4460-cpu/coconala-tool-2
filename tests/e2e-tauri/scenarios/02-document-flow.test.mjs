@@ -48,14 +48,14 @@ test("見積を発行し、請求書・納品書・領収書へ変換しても�
   await waitForRootText(client, /発行済み/, 10000);
   await client.$("a=開く").click();
   await waitForRootText(client, /発行済み/, 10000);
-  await client.$("a=印刷プレビューを開く").click();
+  await client.$("a=PDF保存・印刷へ").click();
   await waitForRootText(client, /E2Eテスト工房/, 10000);
   const previewText = await client.$("#root").getText();
   assert.match(previewText, /E2Eテスト工房/, "発行時の会社名スナップショットが残る");
   assert.doesNotMatch(previewText, /変更後の工房名/, "発行後の会社名変更は過去帳票に反映されない");
   assert.match(previewText, /￥11,000/, "発行時の合計が印刷プレビューでも残る");
 
-  await client.$("button=ホームに戻る").click();
+  await client.$("a=書類に戻る").click();
   await openEstimateList(client);
   await waitForRootText(client, /発行済み/, 10000);
   await client.$("a=開く").click();
@@ -83,8 +83,8 @@ test("見積を発行し、請求書・納品書・領収書へ変換しても�
   await openEstimateList(client);
   await waitForRootText(client, /E2Eテスト株式会社/, 10000);
   await client.$("a=開く").click();
-  await client.$("a=印刷プレビューを開く").waitForDisplayed({ timeout: 10000 });
-  await client.$("a=印刷プレビューを開く").click();
+  await client.$("a=PDF保存・印刷へ").waitForDisplayed({ timeout: 10000 });
+  await client.$("a=PDF保存・印刷へ").click();
   await waitForRootText(client, /E2Eテスト工房/, 10000);
   const originalAfter = await client.$("#root").getText();
   assert.match(

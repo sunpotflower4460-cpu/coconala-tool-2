@@ -70,16 +70,33 @@ jobs:
           node-version: 22
           cache: pnpm
       - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.os == 'macos-latest' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: src-tauri
       - run: pnpm install --frozen-lockfile
       - run: pnpm tauri build --no-bundle
+        if: matrix.os != 'macos-latest'
+      - name: Build universal macOS test DMG
+        if: matrix.os == 'macos-latest'
+        run: pnpm tauri build --ci --target universal-apple-darwin --bundles dmg
+      - name: Mount macOS DMG and verify app startup
+        if: matrix.os == 'macos-latest'
+        run: bash scripts/check-macos-dmg.sh src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg
+      - uses: actions/upload-artifact@v4
+        if: matrix.os == 'macos-latest'
+        with:
+          name: macOS-test-DMG-no-notarization
+          path: src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg
+          if-no-files-found: error
+          retention-days: 14
 
   e2e-tauri:
     name: E2E (実Tauriアプリ、Linux)
     needs: [frontend, rust]
-    runs-on: ubuntu-latest
+    # webkit2gtk-driver is available on 24.04; Ubuntu 26.04 has no install candidate.
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - name: Install system dependencies
@@ -102,3 +119,36 @@ jobs:
         run: cargo install tauri-driver --locked
       - run: pnpm tauri build --no-bundle
       - run: xvfb-run --auto-servernum pnpm test:e2e-tauri
+
+  ios-build:
+    name: iOS Simulator build and startup
+    timeout-minutes: 20
+    needs: [frontend]
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-ios-sim
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm tauri ios init --ci --skip-targets-install
+      - run: pnpm tauri ios build --ci --debug --no-sign --target aarch64-sim
+      - name: Install and launch on iPhone Simulator
+        run: |
+          bash scripts/check-ios-simulator.sh \
+            src-tauri/gen/apple/build/arm64-sim/mitsumori-desk.app \
+            "$RUNNER_TEMP/iphone-startup.png"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: iPhone-Simulator-startup
+          path: ${{ runner.temp }}/iphone-startup.png
+          if-no-files-found: error
+          retention-days: 14

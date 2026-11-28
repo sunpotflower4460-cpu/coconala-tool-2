@@ -110,6 +110,39 @@ describe("issueDocument", () => {
     expect(reloaded?.companySnapshot?.displayName).toBe("サンプル制作合同会社");
   });
 
+  it("iPhone無料枠では同時に発行しても見積1件だけが発行される", async () => {
+    const first = await seedDraftEstimate(db);
+    const second = await seedDraftEstimate(db);
+    const results = await Promise.all([
+      issueDocument(db, first.documentId, "ios_trial"),
+      issueDocument(db, second.documentId, "ios_trial"),
+    ]);
+    expect(results.filter((result) => result.ok)).toHaveLength(1);
+    const blockedIndex = results.findIndex((result) => !result.ok);
+    expect(results[blockedIndex]).toMatchObject({
+      ok: false,
+      error: { code: "purchase_required" },
+    });
+    const blockedId = results[0]?.ok ? second.documentId : first.documentId;
+    expect(await getDocument(db, blockedId)).toMatchObject({ status: "draft" });
+    expect(
+      (await listDocumentEvents(db, blockedId)).some((event) => event.eventType === "issue"),
+    ).toBe(false);
+    expect(await issueDocument(db, blockedId, "full")).toMatchObject({ ok: true });
+  });
+
+  it("発行処理がロールバックされた場合、iPhone無料枠は残る", async () => {
+    const { documentId } = await seedDraftEstimate(db);
+    await db.execute(`CREATE TRIGGER interrupt_issuance BEFORE INSERT ON document_events
+      WHEN NEW.event_type = 'issue' BEGIN SELECT RAISE(ABORT, 'test'); END`);
+
+    expect(await issueDocument(db, documentId, "ios_trial")).toMatchObject({ ok: false });
+    expect(await getDocument(db, documentId)).toMatchObject({ status: "draft" });
+
+    await db.execute("DROP TRIGGER interrupt_issuance");
+    expect(await issueDocument(db, documentId, "ios_trial")).toMatchObject({ ok: true });
+  });
+
   it("同じ年の2件目は連番が増える", async () => {
     const first = await seedDraftEstimate(db);
     await issueDocument(db, first.documentId);

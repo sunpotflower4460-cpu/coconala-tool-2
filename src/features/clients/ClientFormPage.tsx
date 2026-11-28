@@ -1,5 +1,7 @@
+import { ArrowLeft } from "lucide-react";
+import { PageHeading } from "@/components/layout/PageHeading";
 import { useEffect, useState, type FormEvent } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { createClient, updateClient } from "@/application/commands/client.commands";
 import { getClient } from "@/application/queries/list-clients.query";
 import { ErrorBanner } from "@/components/feedback/ErrorBanner";
@@ -80,10 +82,15 @@ export function ClientFormPage() {
   }
 
   return (
-    <div>
-      <h1>{clientId === null ? "新しい顧客を登録" : "顧客情報を編集"}</h1>
+    <div className="page form-page">
+      <Link className="text-link editor-breadcrumb" to="/clients">
+        <ArrowLeft aria-hidden="true" />
+        顧客一覧
+      </Link>
+      <PageHeading title={clientId === null ? "新しい顧客を登録" : "顧客情報を編集"} />
       {errorMessage && <ErrorBanner message={errorMessage} />}
       <form
+        className="surface panel"
         onSubmit={(event) => {
           void handleSubmit(event);
         }}
@@ -138,7 +145,7 @@ export function ClientFormPage() {
             onChange={(event) => setForm({ ...form, note: event.target.value })}
           />
         </Field>
-        <button type="submit" disabled={saving}>
+        <button className="button-primary" type="submit" disabled={saving}>
           {saving ? "保存中…" : "保存する"}
         </button>
       </form>

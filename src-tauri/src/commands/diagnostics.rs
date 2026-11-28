@@ -2,7 +2,8 @@ use std::fs;
 
 use tauri::AppHandle;
 
-use super::backup::{db_path, read_schema_version};
+use super::backup::read_schema_version;
+use crate::database_path::db_path;
 use crate::io_errors::{classify_std_io_error, format_operation_io_error};
 
 #[derive(serde::Serialize)]

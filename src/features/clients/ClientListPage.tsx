@@ -1,4 +1,6 @@
-import { useCallback, useEffect, useState } from "react";
+import { Plus, Search } from "lucide-react";
+import { PageHeading } from "@/components/layout/PageHeading";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { deleteClient } from "@/application/commands/client.commands";
 import { listClients } from "@/application/queries/list-clients.query";
@@ -14,24 +16,26 @@ export function ClientListPage() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [pendingDeleteId, setPendingDeleteId] = useState<number | null>(null);
 
-  const reload = useCallback(
-    (query: string) => {
-      listClients(db, { search: query })
-        .then(setClients)
-        .catch(() => setErrorMessage("顧客一覧の取得に失敗しました"));
-    },
-    [db],
-  );
+  const [revision, setRevision] = useState(0);
+  const [loadedSearch, setLoadedSearch] = useState<string | null>(null);
 
   useEffect(() => {
-    reload(search);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  function handleSearchChange(value: string) {
-    setSearch(value);
-    reload(value);
-  }
+    let active = true;
+    void listClients(db, { search }).then(
+      (results) => {
+        if (active) {
+          setClients(results);
+          setLoadedSearch(search);
+        }
+      },
+      () => {
+        if (active) setErrorMessage("顧客一覧の取得に失敗しました");
+      },
+    );
+    return () => {
+      active = false;
+    };
+  }, [db, revision, search]);
 
   async function handleDelete() {
     if (pendingDeleteId === null) return;
@@ -41,55 +45,89 @@ export function ClientListPage() {
       setErrorMessage(result.error.message);
       return;
     }
-    reload(search);
+    setErrorMessage(null);
+    setRevision((current) => current + 1);
   }
 
   return (
-    <div>
-      <h1>顧客一覧</h1>
+    <div className="page">
+      <PageHeading
+        title="顧客一覧"
+        actions={
+          <Link className="button button-primary" to="/clients/new">
+            <Plus aria-hidden="true" />
+            新しい顧客を登録
+          </Link>
+        }
+      />
       {errorMessage && <ErrorBanner message={errorMessage} />}
-      <div style={{ display: "flex", justifyContent: "space-between", margin: "1rem 0" }}>
-        <input
-          type="search"
-          aria-label="顧客名で検索"
-          placeholder="顧客名で検索"
-          value={search}
-          onChange={(event) => handleSearchChange(event.target.value)}
-        />
-        <Link to="/clients/new">
-          <button type="button">新しい顧客を登録</button>
-        </Link>
-      </div>
-
-      {clients.length === 0 ? (
-        <p>登録されている顧客がありません。</p>
-      ) : (
-        <table>
-          <thead>
-            <tr>
-              <th>顧客名</th>
-              <th>担当者</th>
-              <th>電話番号</th>
-              <th aria-hidden="true"></th>
-            </tr>
-          </thead>
-          <tbody>
-            {clients.map((client) => (
-              <tr key={client.id}>
-                <td>{client.name}</td>
-                <td>{client.contactName ?? "-"}</td>
-                <td>{client.phone ?? "-"}</td>
-                <td>
-                  <Link to={`/clients/${client.id}/edit`}>編集</Link>{" "}
-                  <button type="button" onClick={() => setPendingDeleteId(client.id)}>
-                    削除
-                  </button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
+      <section className="surface list-surface">
+        <div className="list-toolbar">
+          <label className="search-field">
+            <Search aria-hidden="true" />
+            <input
+              type="search"
+              aria-label="顧客名で検索"
+              placeholder="顧客名で検索"
+              value={search}
+              onChange={(event) => {
+                setSearch(event.target.value);
+                setErrorMessage(null);
+              }}
+            />
+          </label>
+          {loadedSearch === search && (
+            <span className="result-count" role="status">
+              {clients.length}件
+            </span>
+          )}
+        </div>
+        {loadedSearch !== search ? (
+          !errorMessage && (
+            <p className="empty-state" role="status">
+              読み込み中…
+            </p>
+          )
+        ) : clients.length === 0 ? (
+          <p className="empty-state">
+            {search ? "検索条件に一致する顧客がありません。" : "登録されている顧客がありません。"}
+          </p>
+        ) : (
+          <div className="data-table-wrap">
+            <table className="data-table master-table">
+              <thead>
+                <tr>
+                  <th>顧客名</th>
+                  <th>担当者</th>
+                  <th>電話番号</th>
+                  <th aria-hidden="true"></th>
+                </tr>
+              </thead>
+              <tbody>
+                {clients.map((client) => (
+                  <tr key={client.id}>
+                    <td>{client.name}</td>
+                    <td>{client.contactName ?? "-"}</td>
+                    <td>{client.phone ?? "-"}</td>
+                    <td>
+                      <Link to={`/clients/${client.id}/edit`} className="row-link">
+                        編集
+                      </Link>{" "}
+                      <button
+                        className="button-quiet"
+                        type="button"
+                        onClick={() => setPendingDeleteId(client.id)}
+                      >
+                        削除
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
 
       <ConfirmDialog
         open={pendingDeleteId !== null}

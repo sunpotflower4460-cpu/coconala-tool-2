@@ -27,13 +27,15 @@
     "check:release:rc": "node scripts/verify-release.mjs --rc",
     "check:release:strict": "node scripts/verify-release.mjs --strict",
     "seed:stress": "node scripts/run-seed-stress.mjs",
-    "seed:stress:ci": "node scripts/run-seed-stress.mjs --profile=ci"
+    "seed:stress:ci": "node scripts/run-seed-stress.mjs --profile=ci",
+    "package:coconala:mac": "bash scripts/package-coconala-mac.sh"
   },
   "dependencies": {
     "@tauri-apps/api": "^2",
     "@tauri-apps/plugin-dialog": "^2",
     "@tauri-apps/plugin-opener": "^2",
     "@tauri-apps/plugin-sql": "^2",
+    "lucide-react": "^1.83.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
     "react-router-dom": "^7.6.0",

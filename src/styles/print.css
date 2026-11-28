@@ -1,0 +1,239 @@
+/* 帳票印刷プレビュー(ADR 0005: OS標準の印刷ダイアログでPDF保存する) */
+.print-toolbar {
+  padding: 1rem;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.print-page {
+  width: 210mm;
+  min-height: 297mm;
+  margin: 1rem auto;
+  padding: 15mm;
+  background: white;
+  color: black;
+  box-sizing: border-box;
+}
+
+.print-page table {
+  font-size: 0.9rem;
+}
+
+.print-page table thead {
+  display: table-header-group;
+}
+
+.print-page table tr {
+  break-inside: avoid;
+}
+
+.draft-watermark {
+  color: var(--color-danger);
+  font-weight: bold;
+  border: 2px solid var(--color-danger);
+  display: inline-block;
+  padding: 0.25rem 0.75rem;
+}
+
+.print-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  border-bottom: 2px solid black;
+  padding-bottom: 0.5rem;
+  margin-bottom: 1rem;
+  break-inside: avoid;
+}
+
+.print-meta {
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 0 0.75rem;
+  font-size: 0.85rem;
+}
+
+.print-meta dt {
+  font-weight: bold;
+}
+
+.print-meta dd {
+  margin: 0;
+}
+
+.print-parties {
+  display: flex;
+  justify-content: space-between;
+  gap: 2rem;
+  margin-bottom: 1rem;
+  break-inside: avoid;
+}
+
+.print-client,
+.print-company {
+  /* flexアイテムの既定min-widthはautoのため、長い会社名・住所が
+     折り返さずページ幅からはみ出すことがある。明示的に0へ下げて折り返す。 */
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+.print-client-name,
+.print-company-name {
+  font-weight: bold;
+  font-size: 1.1rem;
+}
+
+.print-total-highlight {
+  font-size: 1.4rem;
+  font-weight: bold;
+  margin: 1rem 0;
+  break-inside: avoid;
+}
+
+.print-lines th,
+.print-lines td {
+  border: 1px solid black;
+}
+
+.print-line-description {
+  font-size: 0.8rem;
+  color: #444;
+  overflow-wrap: break-word;
+}
+
+.print-lines td:first-child {
+  overflow-wrap: break-word;
+}
+
+.print-totals {
+  width: 40%;
+  margin-left: auto;
+  margin-top: 1rem;
+  break-inside: avoid;
+}
+
+.print-totals th,
+.print-totals td {
+  border: none;
+  text-align: right;
+}
+
+.print-totals th {
+  text-align: left;
+}
+
+.print-total-row th,
+.print-total-row td {
+  font-size: 1.1rem;
+  font-weight: bold;
+  border-top: 2px solid black;
+}
+
+.print-note {
+  margin-top: 2rem;
+  overflow-wrap: break-word;
+}
+
+@media screen {
+  .print-view {
+    min-height: 100vh;
+    padding-bottom: 1.5rem;
+  }
+
+  .print-toolbar {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    background: var(--surface);
+  }
+
+  .print-toolbar > :is(.print-guidance, [role="alert"]) {
+    flex-basis: 100%;
+  }
+
+  .print-guidance:empty {
+    display: none;
+  }
+
+  .print-guidance p {
+    margin: 0.15rem 0 0;
+    color: var(--muted);
+    font-size: 0.89rem;
+  }
+
+  .print-page {
+    max-width: calc(100% - 2rem);
+    box-shadow: var(--shadow);
+    overflow-wrap: anywhere;
+  }
+
+  .ios-print .print-page {
+    min-height: 0;
+    padding: 1rem;
+  }
+
+  .ios-print .print-lines {
+    font-size: 0.73rem;
+    table-layout: fixed;
+  }
+
+  .ios-print .print-lines :is(th, td) {
+    padding: 0.25rem;
+  }
+
+  .ios-print :is(.print-header, .print-parties) {
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+}
+
+@media print {
+  :root,
+  body {
+    background: white;
+    font-size: 16px;
+    line-height: normal;
+  }
+
+  .print-page h1 {
+    font-size: 2em;
+    line-height: normal;
+    letter-spacing: normal;
+    margin: 0.67em 0;
+  }
+
+  .print-page th,
+  .print-page td {
+    padding: 0.5rem;
+    border-bottom-color: #d0d0d0;
+  }
+
+  .print-page .print-lines :is(th, td) {
+    border-color: black;
+  }
+
+  .no-print,
+  .app-nav,
+  .tab-bar {
+    display: none !important;
+  }
+
+  .print-page {
+    margin: 0;
+    box-shadow: none;
+  }
+
+  .ios-print .print-page {
+    width: 100%;
+    min-height: 0;
+    padding: 0;
+  }
+
+  @page {
+    size: A4;
+    margin: 15mm;
+  }
+}
