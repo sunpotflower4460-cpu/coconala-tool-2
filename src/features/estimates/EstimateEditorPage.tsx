@@ -89,6 +89,7 @@ function EstimateEditor({ initialId }: { initialId: number | null }) {
   const [clients, setClients] = useState<Client[]>([]);
   const [catalogItems, setCatalogItems] = useState<CatalogItem[]>([]);
   const [roundingMode, setRoundingMode] = useState<RoundingMode>("floor");
+  const [savedRoundingMode, setSavedRoundingMode] = useState<RoundingMode | null>(null);
   const [loadState, setLoadState] = useState<"loading" | "ready" | "invalid" | "issued" | "error">(
     "loading",
   );
@@ -127,6 +128,7 @@ function EstimateEditor({ initialId }: { initialId: number | null }) {
           };
           setForm(fields);
           setSavedForm(fields);
+          setSavedRoundingMode(draft.header.roundingMode);
           setDocumentType(draft.header.documentType);
         }
         setClients(availableClients);
@@ -201,7 +203,8 @@ function EstimateEditor({ initialId }: { initialId: number | null }) {
   }
 
   async function persistDraft(): Promise<number | null> {
-    if (draftId !== null && form === savedForm) return draftId;
+    if (draftId !== null && form === savedForm && savedRoundingMode === roundingMode)
+      return draftId;
     const result = await saveEstimateDraft(db, {
       ...form,
       id: draftId,
@@ -216,6 +219,8 @@ function EstimateEditor({ initialId }: { initialId: number | null }) {
       return null;
     }
     setSavedForm(form);
+    setSavedRoundingMode(result.value.header.roundingMode);
+    setRoundingMode(result.value.header.roundingMode);
     setDraftId(result.value.header.id);
     return result.value.header.id;
   }
