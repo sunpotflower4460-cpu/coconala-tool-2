@@ -53,7 +53,9 @@ fi
 hdiutil detach "$mount_point" >/dev/null
 mounted=0
 
-zip -q -j "$work/$name" "$delivery_dmg" "$root/docs/QUICK_START_GUIDE.md" "$root/docs/USER_MANUAL.md"
+cp "$root/docs/QUICK_START_GUIDE.md" "$work/はじめにお読みください.txt"
+cp "$root/docs/USER_MANUAL.md" "$work/利用マニュアル.txt"
+zip -q -j "$work/$name" "$delivery_dmg" "$work/はじめにお読みください.txt" "$work/利用マニュアル.txt"
 unzip -tq "$work/$name"
 if (( $(stat -f %z "$work/$name") > 200000000 )); then
   echo "ZIP がトークルームの添付上限 (200MB) を超えました。" >&2
