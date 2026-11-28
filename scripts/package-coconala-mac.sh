@@ -37,7 +37,10 @@ trap cleanup EXIT
 delivery_dmg="$work/mitsumori-desk-${version}.dmg"
 cp "$dmg" "$delivery_dmg"
 hdiutil verify "$delivery_dmg"
-xcrun stapler validate "$delivery_dmg"
+if ! xcrun stapler validate "$delivery_dmg"; then
+  echo "DMGの公証券を確認できませんでした。" >&2
+  exit 1
+fi
 mkdir "$mount_point"
 hdiutil attach -readonly -nobrowse -mountpoint "$mount_point" "$delivery_dmg" >/dev/null
 mounted=1

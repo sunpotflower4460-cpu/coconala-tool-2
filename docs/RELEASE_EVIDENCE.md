@@ -21,28 +21,30 @@
 
 GitHub Actionsやローカルコマンドの結果だけを書く。成功した事実と、人間の実機確認を混同しない。
 
-| 項目                            | 確認方法                                                                             | 結果   | 記録                                                                     |
-| ------------------------------- | ------------------------------------------------------------------------------------ | ------ | ------------------------------------------------------------------------ |
-| バージョン一致                  | `pnpm check:release`(package.json / Cargo.toml / tauri.conf.json)                    | 未記録 | SHA / 日時                                                               |
-| リリースゲート(RC)              | `pnpm check:release -- --rc`                                                         | 未記録 |                                                                          |
-| リリースゲート(正式)            | `pnpm check:release -- --strict`                                                     | 未記録 | 正式タグ前のみ。現時点でプレースホルダーが残っていれば失敗するのが正しい |
-| Frontend lint                   | `pnpm lint`                                                                          | 未記録 |                                                                          |
-| Frontend format                 | `pnpm format:check`                                                                  | 未記録 |                                                                          |
-| Frontend typecheck              | `pnpm typecheck`                                                                     | 未記録 |                                                                          |
-| Migration check                 | `pnpm check:migrations`                                                              | 未記録 |                                                                          |
-| Frontend test                   | `pnpm test`                                                                          | 未記録 |                                                                          |
-| Rust fmt                        | `cargo fmt --manifest-path src-tauri/Cargo.toml --check`                             | 未記録 |                                                                          |
-| Rust clippy                     | `cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings`     | 未記録 |                                                                          |
-| Rust test                       | `cargo test --manifest-path src-tauri/Cargo.toml`                                    | 未記録 |                                                                          |
-| Frontend production build       | `pnpm build`                                                                         | 未記録 |                                                                          |
-| Tauri no-bundle build           | `pnpm tauri build --no-bundle`                                                       | 未記録 | 実行したOSを併記                                                         |
-| Tauri E2E                       | `pnpm test:e2e-tauri`                                                                | 未記録 | Linux上の自動E2E。macOS/Windows実機E2Eではない                           |
-| Secret scan                     | `.github/workflows/security.yml` の secret-scan、および `pnpm check:release -- --rc` | 未記録 |                                                                          |
-| Dependency audit                | `.github/workflows/security.yml` の `pnpm audit` / `cargo audit`                     | 未記録 | `continue-on-error` のため、失敗してもCI緑になりうる。結果本文を残す     |
-| CI frontend job                 | `.github/workflows/ci.yml`                                                           | 未記録 | run URL                                                                  |
-| CI rust job                     | `.github/workflows/ci.yml`                                                           | 未記録 | run URL                                                                  |
-| CI build (ubuntu/macOS/windows) | `.github/workflows/ci.yml`                                                           | 未記録 | Windowsジョブ成功 ≠ Windows正式対応                                      |
-| CI e2e-tauri                    | `.github/workflows/ci.yml`                                                           | 未記録 |                                                                          |
+| 項目                            | 確認方法                                                                                                | 結果   | 記録                                                                     |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------- | ------ | ------------------------------------------------------------------------ |
+| バージョン一致                  | `pnpm check:release`(package.json / Cargo.toml / tauri.conf.json)                                       | 未記録 | SHA / 日時                                                               |
+| リリースゲート(RC)              | `pnpm check:release -- --rc`                                                                            | 未記録 |                                                                          |
+| リリースゲート(正式)            | `pnpm check:release -- --strict`                                                                        | 未記録 | 正式タグ前のみ。現時点でプレースホルダーが残っていれば失敗するのが正しい |
+| Frontend lint                   | `pnpm lint`                                                                                             | 未記録 |                                                                          |
+| Frontend format                 | `pnpm format:check`                                                                                     | 未記録 |                                                                          |
+| Frontend typecheck              | `pnpm typecheck`                                                                                        | 未記録 |                                                                          |
+| Migration check                 | `pnpm check:migrations`                                                                                 | 未記録 |                                                                          |
+| Frontend test                   | `pnpm test`                                                                                             | 未記録 |                                                                          |
+| Rust fmt                        | `cargo fmt --manifest-path src-tauri/Cargo.toml --check`                                                | 未記録 |                                                                          |
+| Rust clippy                     | `cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings`                        | 未記録 |                                                                          |
+| Rust test                       | `cargo test --manifest-path src-tauri/Cargo.toml`                                                       | 未記録 |                                                                          |
+| Frontend production build       | `pnpm build`                                                                                            | 未記録 |                                                                          |
+| Tauri no-bundle build           | `pnpm tauri build --no-bundle`                                                                          | 未記録 | 実行したOSを併記                                                         |
+| macOS DMG                       | CIの「Production build (macos-latest)」でDMGの展開、アプリ起動、SQLite初期化、未公証DMGの納品拒否を確認 | 未記録 | run URL                                                                  |
+| iPhone Simulator                | CIの「iOS Simulator build and startup」でアプリのインストール、起動、SQLite初期化を確認                 | 未記録 | run URL                                                                  |
+| Tauri E2E                       | `pnpm test:e2e-tauri`                                                                                   | 未記録 | Linux上の自動E2E。macOS/Windows実機E2Eではない                           |
+| Secret scan                     | `.github/workflows/security.yml` の secret-scan、および `pnpm check:release -- --rc`                    | 未記録 |                                                                          |
+| Dependency audit                | `.github/workflows/security.yml` の `pnpm audit` / `cargo audit`                                        | 未記録 | `continue-on-error` のため、失敗してもCI緑になりうる。結果本文を残す     |
+| CI frontend job                 | `.github/workflows/ci.yml`                                                                              | 未記録 | run URL                                                                  |
+| CI rust job                     | `.github/workflows/ci.yml`                                                                              | 未記録 | run URL                                                                  |
+| CI build (ubuntu/macOS/windows) | `.github/workflows/ci.yml`                                                                              | 未記録 | Windowsジョブ成功 ≠ Windows正式対応                                      |
+| CI e2e-tauri                    | `.github/workflows/ci.yml`                                                                              | 未記録 |                                                                          |
 
 CIのURLを貼る場合は、対象SHAと一致していることを確認する。
 

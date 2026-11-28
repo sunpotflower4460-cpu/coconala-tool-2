@@ -22,6 +22,12 @@
 7. 自動更新(`tauri-plugin-updater`)を有効化している場合、`latest.json`が正しいバージョン・署名を指しているか確認する(ADR 0008、未導入の間はこの手順は不要)
 8. ココナラ向けの有料配布物は、下記の手順で納品用ZIPを作る。GitHub Release の draft は販売者が確認する。
 
+## Mac版のCI確認用DMG
+
+CIの「Production build (macos-latest)」では、Apple SiliconとIntelの両方を含むDMGを作成する。DMGを開いてコピーしたアプリを起動し、SQLiteの初期化まで確認する。公証券のないDMGが納品用ZIPの作成時に拒否されることも確認する。
+
+CIのArtifactsから `macOS-test-DMG-no-notarization` を14日間ダウンロードできる。社内の検証用に使い、販売前には配布に使うDMGの署名・公証・実Macでの起動を確認する。
+
 ## ココナラ納品用ZIP
 
 ココナラ運営に、完成品の買い切り出品・DMGを含むZIPの納品・購入者への更新版提供の3点を確認する。回答が揃ったら許可された経路を出品ページとマニュアルへ反映する。[ファイル販売の対応形式](https://help.coconala.com/hc/ja/articles/46003153445401) · [トークルームの添付仕様](https://help.coconala.com/hc/ja/articles/218180658)

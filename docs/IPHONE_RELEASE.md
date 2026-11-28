@@ -2,6 +2,10 @@
 
 iPhone版では、会社、顧客、価格表、帳票を端末内に保存する。見積書を1件発行してPDFを共有できるところまで無料とする。買い切り購入で2件目以降の見積と請求書・納品書・領収書を解放する。購入と復元はApple Accountで扱う。Mac版とiPhone版の帳票はPDFでやり取りできる。
 
+## CIでの起動確認
+
+CIの「iOS Simulator build and startup」では、ビルドしたアプリを新規iPhone Simulatorへインストールし、起動後のSQLite初期化を確認する。GitHub ActionsのArtifactsから起動画面 `iPhone-Simulator-startup` を14日間ダウンロードできる。
+
 ## 実機での起動
 
 暫定の対象はiOS 16以降。MacにXcode、Node、pnpm、Rustをセットアップし、開発チームでテスト端末のプロビジョニングを行う。申請時はAppleが指定するXcode・iOS SDKを使用する。
