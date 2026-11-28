@@ -380,3 +380,129 @@ td {
     margin: 15mm;
   }
 }
+
+.estimate-options {
+  display: flex;
+  gap: 1rem;
+}
+
+.ios {
+  color-scheme: light;
+}
+
+.ios .estimate-options {
+  flex-wrap: wrap;
+}
+
+.ios-shell {
+  display: block;
+}
+
+.ios-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.5rem 1rem;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.ios-header a {
+  color: inherit;
+  font-weight: bold;
+  text-decoration: none;
+}
+
+.ios-shell .app-nav {
+  width: 100%;
+  border-right: 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.ios-shell .app-main {
+  padding: 1rem;
+  overflow-wrap: anywhere;
+}
+
+.ios button,
+.ios input,
+.ios select {
+  min-height: 44px;
+  font-size: 1rem;
+}
+
+.ios textarea {
+  font-size: 1rem;
+}
+
+.ios .field input,
+.ios .field select,
+.ios .field textarea {
+  min-width: 0;
+}
+
+.ios-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+@media screen {
+  .ios-print .print-page {
+    width: 100%;
+    min-height: 0;
+    margin: 0;
+    padding: 1rem;
+    overflow-wrap: anywhere;
+  }
+
+  .ios-print .print-lines {
+    font-size: 0.75rem;
+    table-layout: fixed;
+  }
+
+  .ios-print .print-lines :is(th, td) {
+    padding: 0.25rem;
+  }
+
+  .ios-print :is(.print-header, .print-parties) {
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
+  .ios-shell .estimate-lines :is(tbody, tr, td) {
+    display: block;
+  }
+
+  .ios-shell .estimate-lines thead {
+    display: none;
+  }
+
+  .ios-shell .estimate-lines tr {
+    margin-bottom: 1rem;
+    border: 1px solid var(--color-border);
+    border-radius: 6px;
+  }
+
+  .ios-shell .estimate-lines td {
+    border-bottom: 0;
+  }
+
+  .ios-shell .estimate-lines td[data-label]::before {
+    display: block;
+    content: attr(data-label);
+    font-size: 0.875rem;
+  }
+
+  .ios-shell .estimate-lines :is(input, select) {
+    width: 100% !important;
+  }
+}
+
+@media print {
+  .ios-print .print-page {
+    width: 100%;
+    min-height: 0;
+    padding: 0;
+  }
+}

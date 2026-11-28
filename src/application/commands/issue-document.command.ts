@@ -13,6 +13,11 @@ import { calculateDocumentTotals } from "@/domain/tax/calculate-document-totals"
 import type { AppSettings } from "@/domain/shared/app-settings";
 import { err, ok, type Result } from "@/lib/result";
 
+const PURCHASE_REQUIRED = {
+  code: "purchase_required",
+  message: "2件目の見積やほかの帳票の発行には買い切り購入が必要です。",
+};
+
 function prefixFor(documentType: DocumentType, settings: AppSettings): string {
   switch (documentType) {
     case "estimate":
@@ -29,6 +34,7 @@ function prefixFor(documentType: DocumentType, settings: AppSettings): string {
 export async function issueDocument(
   db: DatabasePort,
   id: number,
+  access: "full" | "ios_trial" = "full",
 ): Promise<Result<DocumentDetail, AppError>> {
   try {
     const document = await getDocument(db, id);
@@ -37,6 +43,9 @@ export async function issueDocument(
     }
     if (!canTransitionDocumentStatus(document.status, "issued")) {
       return err({ code: "not_issuable", message: "この書類は発行できる状態ではありません" });
+    }
+    if (access === "ios_trial" && document.documentType !== "estimate") {
+      return err(PURCHASE_REQUIRED);
     }
     if (document.clientId === null) {
       return err({ code: "client_required", message: "発行する前に顧客を選択してください" });
@@ -93,7 +102,8 @@ export async function issueDocument(
            status = 'issued', document_number = ?, issue_date = ?, subtotal_yen = ?, tax_yen = ?,
            total_yen = ?, company_snapshot_json = ?, client_snapshot_json = ?,
            calculation_snapshot_json = ?, issued_at = ?, updated_at = ?
-         WHERE id = ? AND status = 'draft'`,
+         WHERE id = ? AND status = 'draft'
+           AND (? = 0 OR EXISTS (SELECT 1 FROM app_settings WHERE id = 1 AND ios_trial_used = 0))`,
         params: [
           documentNumber,
           issueDate,
@@ -106,12 +116,26 @@ export async function issueDocument(
           now,
           now,
           id,
+          access === "ios_trial" ? 1 : 0,
         ],
       },
       documentEventStatementIfPreviousWriteAffected(id, "issue", document.status, "issued"),
     ];
+    if (access === "ios_trial") {
+      // 直前の履歴追加が成功した場合にだけ枠を消費する。3文は同じSQLite取引で実行する。
+      statements.push({
+        sql: "UPDATE app_settings SET ios_trial_used = 1 WHERE id = 1 AND changes() = 1",
+      });
+    }
+
     const results = await db.executeTransaction(statements);
     if ((results[0]?.rowsAffected ?? 0) !== 1) {
+      if (access === "ios_trial") {
+        const [trial] = await db.select<{ ios_trial_used: number }>(
+          "SELECT ios_trial_used FROM app_settings WHERE id = 1",
+        );
+        if (trial?.ios_trial_used === 1) return err(PURCHASE_REQUIRED);
+      }
       return err({
         code: "not_issuable",
         message: "この書類は発行できる状態ではありません",

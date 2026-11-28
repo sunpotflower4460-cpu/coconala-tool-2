@@ -1,4 +1,6 @@
 mod commands;
+mod database_path;
+#[cfg(not(target_os = "ios"))]
 mod io_errors;
 
 use tauri_plugin_sql::{Migration, MigrationKind};
@@ -32,9 +34,16 @@ pub(crate) fn migrations() -> Vec<Migration> {
             sql: include_str!("../migrations/0004_feature_flags.sql"),
             kind: MigrationKind::Up,
         },
+        Migration {
+            version: 5,
+            description: "ios_trial",
+            sql: include_str!("../migrations/0005_ios_trial.sql"),
+            kind: MigrationKind::Up,
+        },
     ]
 }
 
+#[cfg(any(not(target_os = "ios"), test))]
 pub(crate) fn current_schema_version() -> i64 {
     migrations()
         .into_iter()
@@ -45,14 +54,15 @@ pub(crate) fn current_schema_version() -> i64 {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    tauri::Builder::default()
+    let builder = tauri::Builder::default().plugin(
+        tauri_plugin_sql::Builder::default()
+            .add_migrations(DB_URL, migrations())
+            .build(),
+    );
+    #[cfg(not(target_os = "ios"))]
+    let builder = builder
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
-        .plugin(
-            tauri_plugin_sql::Builder::default()
-                .add_migrations(DB_URL, migrations())
-                .build(),
-        )
         .invoke_handler(tauri::generate_handler![
             commands::secrets::secret_get,
             commands::secrets::secret_set,
@@ -65,9 +75,54 @@ pub fn run() {
             commands::diagnostics::get_system_diagnostics,
             commands::diagnostics::write_text_file,
             commands::transaction::execute_transaction,
-        ])
+        ]);
+    #[cfg(target_os = "ios")]
+    let builder = builder
+        .plugin(tauri_plugin_mitsumori_ios::init())
+        .invoke_handler(tauri::generate_handler![
+            commands::transaction::execute_transaction,
+            ios_store,
+            ios_share_pdf,
+        ]);
+    builder
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
+}
+
+#[cfg(target_os = "ios")]
+#[derive(serde::Deserialize, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+enum StoreAction {
+    Status,
+    Offer,
+    Purchase,
+    Restore,
+}
+
+#[cfg(target_os = "ios")]
+#[tauri::command]
+async fn ios_store(
+    bridge: tauri::State<'_, tauri_plugin_mitsumori_ios::IosBridge<tauri::Wry>>,
+    action: StoreAction,
+) -> Result<serde_json::Value, String> {
+    bridge
+        .0
+        .run_mobile_plugin_async("store", serde_json::json!({ "action": action }))
+        .await
+        .map_err(|error| error.to_string())
+}
+
+#[cfg(target_os = "ios")]
+#[tauri::command]
+async fn ios_share_pdf(
+    bridge: tauri::State<'_, tauri_plugin_mitsumori_ios::IosBridge<tauri::Wry>>,
+    filename: String,
+) -> Result<(), String> {
+    bridge
+        .0
+        .run_mobile_plugin_async("sharePdf", serde_json::json!({ "filename": filename }))
+        .await
+        .map_err(|error| error.to_string())
 }
 
 #[cfg(test)]

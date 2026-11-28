@@ -2,12 +2,12 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-use tauri::{AppHandle, Manager};
+use tauri::AppHandle;
 
 use crate::current_schema_version;
+use crate::database_path::{app_config_dir, db_path};
 use crate::io_errors::{classify_rusqlite_error, classify_std_io_error, format_operation_io_error};
 
-const DB_FILE_NAME: &str = "mitsumori-desk.db";
 const BACKUPS_DIR_NAME: &str = "backups";
 const SIDECAR_SUFFIXES: [&str; 3] = ["-wal", "-shm", "-journal"];
 const MANIFEST_SUFFIX: &str = ".manifest.json";
@@ -75,16 +75,6 @@ pub struct BackupInfo {
     pub app_version: Option<String>,
     pub created_at_unix: Option<u64>,
     pub os: Option<String>,
-}
-
-pub(crate) fn app_config_dir(app: &AppHandle) -> Result<PathBuf, String> {
-    app.path()
-        .app_config_dir()
-        .map_err(|_| "アプリのデータフォルダを取得できませんでした".to_string())
-}
-
-pub(crate) fn db_path(app: &AppHandle) -> Result<PathBuf, String> {
-    Ok(app_config_dir(app)?.join(DB_FILE_NAME))
 }
 
 fn backups_dir(app: &AppHandle) -> Result<PathBuf, String> {

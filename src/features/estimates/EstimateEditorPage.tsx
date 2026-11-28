@@ -17,6 +17,7 @@ import type { Client } from "@/domain/clients/types";
 import type { DocumentType } from "@/domain/documents/types";
 import { calculateDocumentTotals } from "@/domain/tax/calculate-document-totals";
 import type { PricingType, RoundingMode, TaxCategory } from "@/domain/tax/types";
+import { isIos, iosStore } from "@/infrastructure/ios/ios";
 import { useDatabase } from "@/infrastructure/database/use-database";
 import { DOCUMENT_TYPE_LABELS } from "@/lib/formatting/document-labels";
 import { formatYen } from "@/lib/formatting/money";
@@ -186,10 +187,25 @@ export function EstimateEditorPage() {
     if (documentId === null) return;
     setIssuing(true);
     setErrorMessage(null);
-    const result = await issueDocument(db, documentId);
+    const store = isIos ? await iosStore("status").catch(() => null) : null;
+    if (isIos && !store) {
+      setIssuing(false);
+      setShowIssueConfirm(false);
+      setErrorMessage("購入状態を確認できませんでした。もう一度お試しください。");
+      return;
+    }
+    const result = await issueDocument(
+      db,
+      documentId,
+      store?.unlocked === false ? "ios_trial" : "full",
+    );
     setIssuing(false);
     setShowIssueConfirm(false);
     if (!result.ok) {
+      if (result.error.code === "purchase_required") {
+        void navigate("/purchase");
+        return;
+      }
       setErrorMessage(result.error.message);
       return;
     }
@@ -204,7 +220,9 @@ export function EstimateEditorPage() {
           : `${DOCUMENT_TYPE_LABELS[documentType]}(下書き)を編集`}
       </h1>
       {documentId !== null && (
-        <Link to={`/documents/${documentId}/print`}>印刷プレビューを開く</Link>
+        <Link to={`/documents/${documentId}/print`}>
+          {isIos ? "プレビューを開く" : "印刷プレビューを開く"}
+        </Link>
       )}
       {errorMessage && <ErrorBanner message={errorMessage} />}
       <div className="field">
@@ -222,7 +240,7 @@ export function EstimateEditorPage() {
           ))}
         </select>
       </div>
-      <div style={{ display: "flex", gap: "1rem" }}>
+      <div className="estimate-options">
         <div className="field">
           <label htmlFor="estimate-issue-date">発行予定日</label>
           <input
@@ -254,7 +272,7 @@ export function EstimateEditorPage() {
         </div>
       </div>
       <h2>明細</h2>
-      <table>
+      <table className="estimate-lines">
         <thead>
           <tr>
             <th>品目</th>
@@ -268,14 +286,14 @@ export function EstimateEditorPage() {
         <tbody>
           {lines.map((line) => (
             <tr key={line.key}>
-              <td>
+              <td data-label="品目">
                 <input
                   aria-label="品目名"
                   value={line.name}
                   onChange={(event) => updateLine(line.key, { name: event.target.value })}
                 />
               </td>
-              <td>
+              <td data-label="数量">
                 <input
                   aria-label="数量"
                   inputMode="numeric"
@@ -286,7 +304,7 @@ export function EstimateEditorPage() {
                   style={{ width: "5rem" }}
                 />
               </td>
-              <td>
+              <td data-label="単価(円)">
                 <input
                   aria-label="単価"
                   inputMode="numeric"
@@ -297,7 +315,7 @@ export function EstimateEditorPage() {
                   style={{ width: "7rem" }}
                 />
               </td>
-              <td>
+              <td data-label="税区分">
                 <select
                   aria-label="税区分"
                   value={line.taxCategory}
@@ -310,7 +328,7 @@ export function EstimateEditorPage() {
                   <option value="tax_exempt">非課税</option>
                 </select>
               </td>
-              <td>
+              <td data-label="明細値引き(円)">
                 <input
                   aria-label="明細値引き"
                   inputMode="numeric"

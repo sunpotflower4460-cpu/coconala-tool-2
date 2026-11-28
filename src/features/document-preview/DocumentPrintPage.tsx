@@ -9,6 +9,7 @@ import {
   type DocumentPrintLayoutProps,
 } from "@/components/documents/DocumentPrintLayout";
 import { calculateDocumentTotals } from "@/domain/tax/calculate-document-totals";
+import { isIos, shareIosPdf } from "@/infrastructure/ios/ios";
 import { useDatabase } from "@/infrastructure/database/use-database";
 
 type LoadState =
@@ -21,6 +22,8 @@ export function DocumentPrintPage() {
   const { id } = useParams<{ id: string }>();
   const documentId = Number(id);
   const [state, setState] = useState<LoadState>({ status: "loading" });
+  const [sharing, setSharing] = useState(false);
+  const [shareError, setShareError] = useState("");
 
   useEffect(() => {
     let cancelled = false;
@@ -160,20 +163,48 @@ export function DocumentPrintPage() {
     );
   }
 
+  async function handleShare(number: string | null) {
+    setSharing(true);
+    setShareError("");
+    try {
+      await shareIosPdf(documentId, number);
+    } catch (reason) {
+      setShareError(typeof reason === "string" ? reason : "PDFを共有できませんでした。");
+    } finally {
+      setSharing(false);
+    }
+  }
+
   return (
-    <div>
+    <div className={isIos ? "ios-print" : undefined}>
       <div className="no-print print-toolbar">
-        <Link to="/">
-          <button type="button">ホームに戻る</button>
-        </Link>{" "}
-        <button
-          type="button"
-          onClick={() => {
-            window.print();
-          }}
+        <Link
+          to={
+            isIos
+              ? state.props.isDraftPreview
+                ? `/estimates/${documentId}`
+                : `/documents/${documentId}`
+              : "/"
+          }
         >
-          印刷する(PDFとして保存もこちらから)
-        </button>
+          <button type="button">{isIos ? "書類に戻る" : "ホームに戻る"}</button>
+        </Link>{" "}
+        {isIos ? (
+          !state.props.isDraftPreview && (
+            <button
+              type="button"
+              disabled={sharing}
+              onClick={() => void handleShare(state.props.documentNumber)}
+            >
+              PDFを共有する
+            </button>
+          )
+        ) : (
+          <button type="button" onClick={() => window.print()}>
+            印刷する(PDFとして保存もこちらから)
+          </button>
+        )}
+        {shareError && <p role="alert">{shareError}</p>}
       </div>
       <DocumentPrintLayout {...state.props} />
     </div>

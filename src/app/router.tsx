@@ -16,7 +16,9 @@ import { DocumentListPage } from "@/features/documents/DocumentListPage";
 import { EstimateEditorPage } from "@/features/estimates/EstimateEditorPage";
 import { InquiryExtractionPage } from "@/features/inquiries/InquiryExtractionPage";
 import { OnboardingWizard } from "@/features/onboarding/OnboardingWizard";
+import { PurchasePage } from "@/features/purchase/PurchasePage";
 import { VersionInfoPage } from "@/features/version-info/VersionInfoPage";
+import { isIos } from "@/infrastructure/ios/ios";
 import { RequireDatabase } from "@/infrastructure/database/RequireDatabase";
 
 const router = createBrowserRouter([
@@ -54,13 +56,17 @@ const router = createBrowserRouter([
       { path: "deliveries", element: <DocumentListPage documentType="delivery_note" /> },
       { path: "receipts", element: <DocumentListPage documentType="receipt" /> },
       { path: "documents/:id", element: <DocumentDetailPage /> },
-      { path: "inquiries", element: <InquiryExtractionPage /> },
       { path: "settings/company", element: <CompanySettingsPage /> },
-      { path: "settings/ai", element: <AiSettingsPage /> },
-      { path: "settings/data", element: <DataManagementPage /> },
-      { path: "csv-import", element: <CsvImportPage /> },
-      { path: "help", element: <HelpPage /> },
-      { path: "version", element: <VersionInfoPage /> },
+      ...(isIos
+        ? [{ path: "purchase", element: <PurchasePage /> }]
+        : [
+            { path: "inquiries", element: <InquiryExtractionPage /> },
+            { path: "settings/ai", element: <AiSettingsPage /> },
+            { path: "settings/data", element: <DataManagementPage /> },
+            { path: "csv-import", element: <CsvImportPage /> },
+            { path: "help", element: <HelpPage /> },
+            { path: "version", element: <VersionInfoPage /> },
+          ]),
     ],
   },
 ]);

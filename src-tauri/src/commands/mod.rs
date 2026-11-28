@@ -1,5 +1,9 @@
+#[cfg(not(target_os = "ios"))]
 pub mod backup;
+#[cfg(not(target_os = "ios"))]
 pub mod diagnostics;
+#[cfg(not(target_os = "ios"))]
 pub mod safe_restore;
+#[cfg(not(target_os = "ios"))]
 pub mod secrets;
 pub mod transaction;

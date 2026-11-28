@@ -9,6 +9,7 @@ import { ErrorBanner } from "@/components/feedback/ErrorBanner";
 import { Field } from "@/components/forms/Field";
 import { CompanySettingsPage } from "@/features/companies/CompanySettingsPage";
 import type { RoundingMode } from "@/domain/tax/types";
+import { isIos } from "@/infrastructure/ios/ios";
 import { useDatabase } from "@/infrastructure/database/use-database";
 
 type Step = "company" | "tax" | "client" | "catalog" | "practice" | "done";
@@ -103,7 +104,7 @@ export function OnboardingWizard() {
   async function handleAddCatalogItem(event: FormEvent) {
     event.preventDefault();
     if (catalogName.trim() === "") {
-      goTo("practice");
+      goTo(isIos ? "done" : "practice");
       return;
     }
     const price = Number(catalogPrice);
@@ -127,7 +128,7 @@ export function OnboardingWizard() {
     }
     setLastCatalogItemId(result.value.id);
     setLastCatalogUnitPrice(result.value.unitPriceYen);
-    goTo("practice");
+    goTo(isIos ? "done" : "practice");
   }
 
   async function handleCreatePracticeEstimate() {
@@ -175,7 +176,7 @@ export function OnboardingWizard() {
   return (
     <div style={{ maxWidth: 640, margin: "0 auto", padding: "2rem" }}>
       <ol className="onboarding-progress" aria-label="初回設定の進み具合">
-        {STEPS.map((s, index) => (
+        {STEPS.filter((s) => !isIos || s !== "practice").map((s, index) => (
           <li key={s} aria-current={s === step ? "step" : undefined}>
             {index + 1}. {STEP_LABELS[s]}
             {index < currentIndex && " ✓"}
@@ -254,7 +255,9 @@ export function OnboardingWizard() {
             void handleAddCatalogItem(event);
           }}
         >
-          <p>よく使う商品・サービスを1件登録しましょう。あとでCSV一括登録もできます。</p>
+          <p>
+            よく使う商品・サービスを1件登録しましょう。{!isIos && "あとでCSV一括登録もできます。"}
+          </p>
           <Field label="商品名" htmlFor="onboarding-catalog-name" hint="例: 動画編集・基本料金">
             <input
               id="onboarding-catalog-name"
@@ -274,7 +277,7 @@ export function OnboardingWizard() {
             戻る
           </button>{" "}
           <button type="submit">登録して次へ</button>{" "}
-          <button type="button" onClick={() => goTo("practice")}>
+          <button type="button" onClick={() => goTo(isIos ? "done" : "practice")}>
             スキップ
           </button>
         </form>

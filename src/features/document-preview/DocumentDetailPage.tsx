@@ -12,6 +12,7 @@ import { ErrorBanner } from "@/components/feedback/ErrorBanner";
 import { canConvertDocument, isConvertibleStatus } from "@/domain/documents/conversion";
 import { canTransitionDocumentStatus, type DocumentStatus } from "@/domain/documents/status";
 import type { DocumentType } from "@/domain/documents/types";
+import { isIos, iosStore } from "@/infrastructure/ios/ios";
 import { useDatabase } from "@/infrastructure/database/use-database";
 import { DOCUMENT_STATUS_LABELS, DOCUMENT_TYPE_LABELS } from "@/lib/formatting/document-labels";
 import { formatYen } from "@/lib/formatting/money";
@@ -53,6 +54,19 @@ export function DocumentDetailPage() {
   async function handleConvert(targetType: DocumentType) {
     setBusy(true);
     setErrorMessage(null);
+    if (isIos) {
+      const store = await iosStore("status").catch(() => null);
+      if (!store) {
+        setBusy(false);
+        setErrorMessage("購入状態を確認できませんでした。もう一度お試しください。");
+        return;
+      }
+      if (!store.unlocked) {
+        setBusy(false);
+        void navigate("/purchase");
+        return;
+      }
+    }
     const result = await convertDocument(db, documentId, targetType);
     setBusy(false);
     if (!result.ok) {
@@ -102,7 +116,7 @@ export function DocumentDetailPage() {
 
       <div style={{ display: "flex", gap: "0.75rem", flexWrap: "wrap", margin: "1rem 0" }}>
         <Link to={`/documents/${document.id}/print`}>
-          <button type="button">印刷プレビューを開く</button>
+          <button type="button">{isIos ? "プレビュー・PDF共有" : "印刷プレビューを開く"}</button>
         </Link>
 
         {canTransitionDocumentStatus(document.status, "approved") && (

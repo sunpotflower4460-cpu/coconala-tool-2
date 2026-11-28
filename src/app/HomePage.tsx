@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { getAppSettings } from "@/application/queries/get-app-settings.query";
 import { listDocuments } from "@/application/queries/list-documents.query";
+import { isIos } from "@/infrastructure/ios/ios";
 import { useDatabase } from "@/infrastructure/database/use-database";
 
 export function HomePage() {
@@ -26,7 +27,11 @@ export function HomePage() {
   return (
     <div>
       <h1>見積・請求書デスク</h1>
-      <p>データはこのパソコンに保存されます。インターネットへ送信されません。</p>
+      <p>
+        {isIos
+          ? "顧客情報や帳票はこのiPhoneに保存されます。"
+          : "データはこのパソコンに保存されます。インターネットへ送信されません。"}
+      </p>
       <p>バージョン: {version ?? "確認中..."}</p>
 
       {onboardingCompleted === false && (
@@ -53,21 +58,25 @@ export function HomePage() {
                 <button type="button">新しい見積を作る</button>
               </Link>
             </li>
-            <li>
-              <Link to="/inquiries">
-                <button type="button">問い合わせを読み取る</button>
-              </Link>
-            </li>
+            {!isIos && (
+              <li>
+                <Link to="/inquiries">
+                  <button type="button">問い合わせを読み取る</button>
+                </Link>
+              </li>
+            )}
             <li>
               <Link to="/clients/new">
                 <button type="button">顧客を追加</button>
               </Link>
             </li>
-            <li>
-              <Link to="/csv-import">
-                <button type="button">価格表を取り込む</button>
-              </Link>
-            </li>
+            {!isIos && (
+              <li>
+                <Link to="/csv-import">
+                  <button type="button">価格表を取り込む</button>
+                </Link>
+              </li>
+            )}
           </ul>
         </div>
       )}

@@ -4,7 +4,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value as JsonValue;
 use tauri::AppHandle;
 
-use super::backup::db_path;
+use crate::database_path::db_path;
 
 #[derive(Deserialize)]
 pub struct TransactionStatement {

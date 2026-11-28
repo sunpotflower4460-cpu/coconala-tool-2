@@ -1,0 +1,18 @@
+{
+  "identifier": "com.mitsumoridesk.ios",
+  "build": {
+    "beforeDevCommand": "pnpm dev --mode ios",
+    "beforeBuildCommand": "pnpm build --mode ios"
+  },
+  "app": {
+    "security": {
+      "capabilities": ["ios"],
+      "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' asset: https://asset.localhost data:; connect-src 'self' ipc: http://ipc.localhost"
+    }
+  },
+  "bundle": {
+    "iOS": {
+      "minimumSystemVersion": "16.0"
+    }
+  }
+}

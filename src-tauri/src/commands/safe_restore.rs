@@ -4,8 +4,9 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use tauri::AppHandle;
 
-use super::backup::{app_config_dir, db_path, BackupManifest};
+use super::backup::BackupManifest;
 use crate::current_schema_version;
+use crate::database_path::{app_config_dir, db_path};
 use crate::io_errors::{classify_rusqlite_error, classify_std_io_error, format_operation_io_error};
 
 const BACKUPS_DIR_NAME: &str = "backups";

@@ -102,3 +102,24 @@ jobs:
         run: cargo install tauri-driver --locked
       - run: pnpm tauri build --no-bundle
       - run: xvfb-run --auto-servernum pnpm test:e2e-tauri
+
+  ios-build:
+    name: iOS Simulator build
+    needs: [frontend]
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-ios-sim
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm tauri ios init --ci --skip-targets-install
+      - run: pnpm tauri ios build --ci --debug --no-sign --target aarch64-sim
