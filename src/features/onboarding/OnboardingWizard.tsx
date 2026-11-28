@@ -1,14 +1,15 @@
 import { ArrowLeft, FileText } from "lucide-react";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { createCatalogItem } from "@/application/commands/catalog-item.commands";
-import { createClient } from "@/application/commands/client.commands";
+import { createCatalogItem, updateCatalogItem } from "@/application/commands/catalog-item.commands";
+import { createClient, updateClient } from "@/application/commands/client.commands";
 import { saveEstimateDraft } from "@/application/commands/save-estimate-draft.command";
 import { updateAppSettings } from "@/application/commands/update-app-settings.command";
 import { getAppSettings } from "@/application/queries/get-app-settings.query";
 import { ErrorBanner } from "@/components/feedback/ErrorBanner";
 import { Field } from "@/components/forms/Field";
 import { CompanySettingsPage } from "@/features/companies/CompanySettingsPage";
+import type { AppSettingsInput } from "@/domain/shared/app-settings";
 import type { RoundingMode } from "@/domain/tax/types";
 import { isIos } from "@/infrastructure/ios/ios";
 import { useDatabase } from "@/infrastructure/database/use-database";
@@ -21,7 +22,7 @@ const STEP_LABELS: Record<Step, string> = {
   company: "会社情報",
   tax: "税設定",
   client: "顧客登録",
-  catalog: "価格表登録",
+  catalog: "商品・サービス登録",
   practice: "練習見積",
   done: "完了",
 };
@@ -29,7 +30,7 @@ const STEP_LABELS: Record<Step, string> = {
 const visibleSteps = isIos ? STEPS.filter((step) => step !== "practice") : STEPS;
 
 const ROUNDING_LABELS: Record<RoundingMode, string> = {
-  floor: "切り捨て(推奨)",
+  floor: "切り捨て（初期設定）",
   round: "四捨五入",
   ceil: "切り上げ",
 };
@@ -53,6 +54,8 @@ export function OnboardingWizard() {
   const [lastCatalogUnitPrice, setLastCatalogUnitPrice] = useState<number | null>(null);
   const [practiceEstimateId, setPracticeEstimateId] = useState<number | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const stepContent = useRef<HTMLElement>(null);
 
   useEffect(() => {
     void getAppSettings(db).then(
@@ -69,33 +72,50 @@ export function OnboardingWizard() {
     );
   }, [db]);
 
-  function goTo(next: Step) {
-    setStep(next);
-    setErrorMessage(null);
-    void updateAppSettings(db, { onboardingStep: next }).then((result) => {
-      if (!result.ok) setErrorMessage(result.error.message);
-    });
-  }
+  useEffect(() => {
+    if (loaded) stepContent.current?.focus();
+  }, [loaded, step]);
 
-  const currentIndex = visibleSteps.indexOf(step);
-
-  async function handleSaveTax(event: FormEvent) {
-    event.preventDefault();
-    const result = await updateAppSettings(db, { roundingMode });
+  async function saveStep(next: Step, changes: AppSettingsInput = {}) {
+    const result = await updateAppSettings(db, { ...changes, onboardingStep: next });
     if (!result.ok) {
       setErrorMessage(result.error.message);
-      return;
+      return false;
     }
-    goTo("client");
+    setStep(next);
+    return true;
   }
 
-  async function handleAddClient(event: FormEvent) {
+  async function runStep(action: () => Promise<unknown>) {
+    if (busy) return;
+    setBusy(true);
+    setErrorMessage(null);
+    try {
+      await action();
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function goTo(next: Step) {
+    void runStep(() => saveStep(next));
+  }
+
+  const requiredStep = step === "company" || step === "tax";
+  const progressSteps = requiredStep ? visibleSteps.slice(0, 2) : visibleSteps.slice(2);
+  const currentIndex = progressSteps.indexOf(step);
+
+  function handleSaveTax(event: FormEvent) {
     event.preventDefault();
+    void runStep(() => handleFinish({ roundingMode }));
+  }
+
+  async function handleAddClient() {
     if (clientName.trim() === "") {
-      goTo("catalog");
+      setErrorMessage("お客様の名前を入力するか、「あとで登録」を選んでください。");
       return;
     }
-    const result = await createClient(db, {
+    const input = {
       name: clientName.trim(),
       contactName: null,
       postalCode: null,
@@ -103,52 +123,55 @@ export function OnboardingWizard() {
       phone: null,
       email: null,
       note: null,
-    });
+    };
+    const result = lastClientId
+      ? await updateClient(db, lastClientId, input)
+      : await createClient(db, input);
     if (!result.ok) {
       setErrorMessage(result.error.message);
       return;
     }
     setLastClientId(result.value.id);
-    goTo("catalog");
+    await saveStep("catalog");
   }
 
-  async function handleAddCatalogItem(event: FormEvent) {
-    event.preventDefault();
+  async function handleAddCatalogItem() {
     if (catalogName.trim() === "") {
-      goTo(isIos ? "done" : "practice");
+      setErrorMessage("商品・サービス名を入力するか、「あとで登録」を選んでください。");
       return;
     }
-    const price = Number(catalogPrice);
-    if (!Number.isInteger(price) || price < 0) {
-      setErrorMessage("単価は0以上の整数(円)で入力してください");
+    const normalizedPrice = catalogPrice.normalize("NFKC").trim();
+    const price = Number(normalizedPrice);
+    if (!/^\d+$/.test(normalizedPrice) || !Number.isSafeInteger(price)) {
+      setErrorMessage("単価は0以上の整数（円）で入力してください。");
       return;
     }
-    const result = await createCatalogItem(db, {
+    const input = {
       name: catalogName.trim(),
       description: null,
       unit: null,
       unitPriceYen: price,
       costPriceYen: null,
-      taxCategory: "taxable_10",
+      taxCategory: "taxable_10" as const,
       minQuantity: null,
       isActive: true,
-    });
+    };
+    const result = lastCatalogItemId
+      ? await updateCatalogItem(db, lastCatalogItemId, input)
+      : await createCatalogItem(db, input);
     if (!result.ok) {
       setErrorMessage(result.error.message);
       return;
     }
     setLastCatalogItemId(result.value.id);
     setLastCatalogUnitPrice(result.value.unitPriceYen);
-    goTo(isIos ? "done" : "practice");
+    await saveStep(isIos ? "done" : "practice");
   }
 
   async function handleCreatePracticeEstimate() {
-    if (lastClientId === null || lastCatalogItemId === null) {
-      goTo("done");
-      return;
-    }
+    if (lastClientId === null || lastCatalogItemId === null) return;
     const draft = await saveEstimateDraft(db, {
-      id: null,
+      id: practiceEstimateId,
       clientId: lastClientId,
       issueDate: null,
       dueDate: null,
@@ -174,19 +197,16 @@ export function OnboardingWizard() {
       return;
     }
     setPracticeEstimateId(draft.value.header.id);
-    goTo("done");
+    await saveStep("done");
   }
 
-  async function handleFinish() {
-    const result = await updateAppSettings(db, {
+  async function handleFinish(changes: AppSettingsInput = {}) {
+    const completed = await saveStep("done", {
+      ...changes,
       onboardingCompleted: true,
-      onboardingStep: "done",
     });
-    if (!result.ok) {
-      setErrorMessage(result.error.message);
-      return;
-    }
-    void navigate(practiceEstimateId ? `/estimates/${practiceEstimateId}` : "/");
+    if (completed)
+      void navigate(practiceEstimateId ? `/estimates/${practiceEstimateId}` : "/estimates/new");
   }
 
   if (!loaded)
@@ -217,10 +237,10 @@ export function OnboardingWizard() {
       </header>
       <div className="surface onboarding-steps">
         <p className="onboarding-step-caption">
-          初回設定 {currentIndex + 1} / {visibleSteps.length}
+          {requiredStep ? "必須の設定" : "追加の設定"} {currentIndex + 1} / {progressSteps.length}
         </p>
         <ol className="onboarding-progress" aria-label="初回設定の進み具合">
-          {visibleSteps.map((value, index) => (
+          {progressSteps.map((value, index) => (
             <li
               key={value}
               aria-current={value === step ? "step" : undefined}
@@ -231,157 +251,175 @@ export function OnboardingWizard() {
           ))}
         </ol>
       </div>
-      <section className="surface panel onboarding-step-content">
+      <section
+        className="surface panel onboarding-step-content"
+        ref={stepContent}
+        tabIndex={-1}
+        aria-label={STEP_LABELS[step]}
+      >
         {step !== "company" && <h1>{STEP_LABELS[step]}</h1>}
         {errorMessage && <ErrorBanner message={errorMessage} />}
+        <fieldset className="onboarding-step-fields" disabled={busy}>
+          {step === "company" && <CompanySettingsPage onSaved={() => goTo("tax")} />}
 
-        {step === "company" && <CompanySettingsPage onSaved={() => goTo("tax")} />}
-
-        {step === "tax" && (
-          <form
-            onSubmit={(event) => {
-              void handleSaveTax(event);
-            }}
-          >
-            <p>消費税計算の端数処理方法を選んでください。あとから変更できます。</p>
-            <Field label="端数処理" htmlFor="onboarding-rounding-mode">
-              <select
-                id="onboarding-rounding-mode"
-                value={roundingMode}
-                onChange={(event) => setRoundingMode(event.target.value as RoundingMode)}
-              >
-                {(["floor", "round", "ceil"] as RoundingMode[]).map((mode) => (
-                  <option key={mode} value={mode}>
-                    {ROUNDING_LABELS[mode]}
-                  </option>
-                ))}
-              </select>
-            </Field>
-            <div className="form-footer">
-              <button type="button" onClick={() => goTo("company")}>
-                戻る
-              </button>
-              <button type="submit" className="button-primary">
-                次へ
-              </button>
-            </div>
-          </form>
-        )}
-
-        {step === "client" && (
-          <form
-            onSubmit={(event) => {
-              void handleAddClient(event);
-            }}
-          >
-            <p>よく取引する顧客を1件登録しましょう。あとで追加・変更できます。</p>
-            <Field label="顧客名" htmlFor="onboarding-client-name" hint="例: サンプル株式会社">
-              <input
-                id="onboarding-client-name"
-                value={clientName}
-                onChange={(event) => setClientName(event.target.value)}
-              />
-            </Field>
-            <div className="form-footer">
-              <button type="button" onClick={() => goTo("tax")}>
-                戻る
-              </button>{" "}
-              <button type="submit" className="button-primary">
-                登録して次へ
-              </button>{" "}
-              <button type="button" onClick={() => goTo("catalog")}>
-                スキップ
-              </button>
-            </div>
-          </form>
-        )}
-
-        {step === "catalog" && (
-          <form
-            onSubmit={(event) => {
-              void handleAddCatalogItem(event);
-            }}
-          >
-            <p>
-              よく使う商品・サービスを1件登録しましょう。{!isIos && "あとでCSV一括登録もできます。"}
-            </p>
-            <Field label="商品名" htmlFor="onboarding-catalog-name" hint="例: 動画編集・基本料金">
-              <input
-                id="onboarding-catalog-name"
-                value={catalogName}
-                onChange={(event) => setCatalogName(event.target.value)}
-              />
-            </Field>
-            <Field label="単価(円)" htmlFor="onboarding-catalog-price">
-              <input
-                id="onboarding-catalog-price"
-                inputMode="numeric"
-                value={catalogPrice}
-                onChange={(event) => setCatalogPrice(event.target.value)}
-              />
-            </Field>
-            <div className="form-footer">
-              <button type="button" onClick={() => goTo("client")}>
-                戻る
-              </button>{" "}
-              <button type="submit" className="button-primary">
-                登録して次へ
-              </button>{" "}
-              <button type="button" onClick={() => goTo(isIos ? "done" : "practice")}>
-                スキップ
-              </button>
-            </div>
-          </form>
-        )}
-
-        {step === "practice" && (
-          <div>
-            {lastClientId !== null && lastCatalogItemId !== null ? (
+          {step === "tax" && (
+            <form onSubmit={handleSaveTax}>
               <p>
-                登録した顧客と商品を使って、練習用の見積を1件作ってみましょう。内容はあとで自由に編集・削除できます。
+                消費税に1円未満の端数が出たときの計算方法です。すでに取引先との取り決めがある場合は、それに合わせてください。
               </p>
-            ) : (
-              <p>顧客または商品の登録をスキップしたため、練習見積の作成もスキップします。</p>
-            )}
-            <button type="button" onClick={() => goTo("catalog")}>
-              戻る
-            </button>{" "}
-            {lastClientId !== null && lastCatalogItemId !== null && (
+              <Field label="端数処理" htmlFor="onboarding-rounding-mode">
+                <select
+                  id="onboarding-rounding-mode"
+                  value={roundingMode}
+                  onChange={(event) => setRoundingMode(event.target.value as RoundingMode)}
+                >
+                  {(["floor", "round", "ceil"] as RoundingMode[]).map((mode) => (
+                    <option key={mode} value={mode}>
+                      {ROUNDING_LABELS[mode]}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+              <div className="form-footer">
+                <button type="button" onClick={() => goTo("company")}>
+                  戻る
+                </button>
+                <button type="submit" className="button-primary">
+                  保存して見積書を作る
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void runStep(() => saveStep("client", { roundingMode }))}
+                >
+                  顧客・商品も先に登録する
+                </button>
+              </div>
+            </form>
+          )}
+
+          {step === "client" && (
+            <form
+              onSubmit={(event) => {
+                event.preventDefault();
+                void runStep(handleAddClient);
+              }}
+            >
+              <p>見積書の宛先になるお客様を登録できます。見積書を作るときにも追加できます。</p>
+              <Field label="顧客名" htmlFor="onboarding-client-name" hint="例: サンプル株式会社">
+                <input
+                  id="onboarding-client-name"
+                  value={clientName}
+                  onChange={(event) => setClientName(event.target.value)}
+                />
+              </Field>
+              <div className="form-footer">
+                <button type="button" onClick={() => goTo("tax")}>
+                  戻る
+                </button>{" "}
+                <button type="submit" className="button-primary">
+                  登録して次へ
+                </button>{" "}
+                <button type="button" onClick={() => goTo("catalog")}>
+                  あとで登録
+                </button>
+              </div>
+            </form>
+          )}
+
+          {step === "catalog" && (
+            <form
+              onSubmit={(event) => {
+                event.preventDefault();
+                void runStep(handleAddCatalogItem);
+              }}
+            >
+              <p>
+                よく使う商品やサービスを登録すると、見積書の明細に呼び出せます。見積書に直接入力することもできます。
+              </p>
+              <Field
+                label="商品・サービス名"
+                htmlFor="onboarding-catalog-name"
+                hint="例　動画編集・基本料金"
+              >
+                <input
+                  id="onboarding-catalog-name"
+                  value={catalogName}
+                  onChange={(event) => setCatalogName(event.target.value)}
+                />
+              </Field>
+              <Field label="単価(円)" htmlFor="onboarding-catalog-price">
+                <input
+                  id="onboarding-catalog-price"
+                  inputMode="numeric"
+                  value={catalogPrice}
+                  onChange={(event) => setCatalogPrice(event.target.value)}
+                />
+              </Field>
+              <div className="form-footer">
+                <button type="button" onClick={() => goTo("client")}>
+                  戻る
+                </button>{" "}
+                <button type="submit" className="button-primary">
+                  登録して次へ
+                </button>{" "}
+                <button type="button" onClick={() => goTo(isIos ? "done" : "practice")}>
+                  あとで登録
+                </button>
+              </div>
+            </form>
+          )}
+
+          {step === "practice" && (
+            <div>
+              {lastClientId !== null && lastCatalogItemId !== null ? (
+                <p>
+                  登録した顧客と商品を使って、練習用の見積を1件作ってみましょう。内容はあとで自由に編集・削除できます。
+                </p>
+              ) : (
+                <p>
+                  この設定で登録した顧客と商品がそろうと、練習用の下書きを作れます。ここから最初の見積書に進むこともできます。
+                </p>
+              )}
+              <button type="button" onClick={() => goTo("catalog")}>
+                戻る
+              </button>{" "}
+              {lastClientId !== null && lastCatalogItemId !== null && (
+                <button
+                  type="button"
+                  className="button-primary"
+                  onClick={() => {
+                    void runStep(handleCreatePracticeEstimate);
+                  }}
+                >
+                  練習用の見積を作る
+                </button>
+              )}{" "}
+              <button type="button" onClick={() => goTo("done")}>
+                スキップして次へ
+              </button>
+            </div>
+          )}
+
+          {step === "done" && (
+            <div>
+              <p>
+                準備ができました。
+                {practiceEstimateId
+                  ? "作成した練習見積を確認しましょう。"
+                  : "最初の見積書を作りましょう。"}
+              </p>
               <button
                 type="button"
                 className="button-primary"
                 onClick={() => {
-                  void handleCreatePracticeEstimate();
+                  void runStep(() => handleFinish());
                 }}
               >
-                練習用の見積を作る
+                {practiceEstimateId ? "練習用の下書きを開く" : "見積書を作る"}
               </button>
-            )}{" "}
-            <button type="button" onClick={() => goTo("done")}>
-              スキップして次へ
-            </button>
-          </div>
-        )}
-
-        {step === "done" && (
-          <div>
-            <p>
-              準備ができました。
-              {practiceEstimateId
-                ? "作成した練習見積を確認しましょう。"
-                : "最初の見積書を作りましょう。"}
-            </p>
-            <button
-              type="button"
-              className="button-primary"
-              onClick={() => {
-                void handleFinish();
-              }}
-            >
-              はじめる
-            </button>
-          </div>
-        )}
+            </div>
+          )}
+        </fieldset>
       </section>
     </main>
   );

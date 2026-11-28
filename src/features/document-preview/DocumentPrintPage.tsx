@@ -1,6 +1,6 @@
 import { ArrowLeft, Printer, Share2 } from "lucide-react";
 import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useLocation, useParams } from "react-router-dom";
 import { getAppSettings } from "@/application/queries/get-app-settings.query";
 import { getCompany } from "@/application/queries/get-company.query";
 import { getDocument } from "@/application/queries/get-document.query";
@@ -9,6 +9,7 @@ import {
   DocumentPrintLayout,
   type DocumentPrintLayoutProps,
 } from "@/components/documents/DocumentPrintLayout";
+import { ErrorBanner } from "@/components/feedback/ErrorBanner";
 import { calculateDocumentTotals } from "@/domain/tax/calculate-document-totals";
 import { isIos, shareIosPdf } from "@/infrastructure/ios/ios";
 import { useDatabase } from "@/infrastructure/database/use-database";
@@ -22,6 +23,8 @@ export function DocumentPrintPage() {
   const db = useDatabase();
   const { id } = useParams<{ id: string }>();
   const documentId = Number(id);
+  const arrival: unknown = useLocation().state;
+  const fromDraft = (arrival as { fromDraft?: unknown } | null)?.fromDraft === true;
   const [state, setState] = useState<LoadState>({ status: "loading" });
   const [sharing, setSharing] = useState(false);
   const [shareError, setShareError] = useState("");
@@ -158,9 +161,22 @@ export function DocumentPrintPage() {
   }
   if (state.status === "error") {
     return (
-      <p role="alert" style={{ padding: "2rem" }}>
-        {state.message}
-      </p>
+      <main className="onboarding-page">
+        <ErrorBanner message={state.message} />
+        <Link
+          className="button"
+          to={
+            Number.isSafeInteger(documentId) && documentId > 0
+              ? fromDraft
+                ? `/estimates/${documentId}`
+                : `/documents/${documentId}`
+              : "/estimates"
+          }
+        >
+          <ArrowLeft aria-hidden="true" />
+          書類に戻る
+        </Link>
+      </main>
     );
   }
 
@@ -204,7 +220,18 @@ export function DocumentPrintPage() {
             印刷・PDF保存
           </button>
         )}
-        {shareError && <p role="alert">{shareError}</p>}
+        <div className="print-guidance">
+          {state.props.isDraftPreview && (
+            <p>下書きのプレビューです。正式な書類にするには、編集画面に戻って発行してください。</p>
+          )}
+          {!isIos && (
+            <p>MacでPDFにするには、印刷画面の「PDF」メニューから「PDFとして保存」を選びます。</p>
+          )}
+          {isIos && !state.props.isDraftPreview && (
+            <p>共有画面から、メールで送信したり「ファイル」に保存したりできます。</p>
+          )}
+        </div>
+        {shareError && <ErrorBanner message={shareError} />}
       </div>
       <DocumentPrintLayout {...state.props} />
     </div>

@@ -61,7 +61,14 @@ export async function issueDocument(
     }
 
     const settings = await getAppSettings(db);
-    const issueDate = document.issueDate ?? new Date().toISOString().slice(0, 10);
+    const issuedAt = new Date();
+    const issueDate =
+      document.issueDate ??
+      [
+        issuedAt.getFullYear(),
+        String(issuedAt.getMonth() + 1).padStart(2, "0"),
+        String(issuedAt.getDate()).padStart(2, "0"),
+      ].join("-");
     const year = Number(issueDate.slice(0, 4));
     const prefix = prefixFor(document.documentType, settings);
 
@@ -95,7 +102,7 @@ export async function issueDocument(
       discountYen: document.discountYen,
     });
 
-    const now = new Date().toISOString();
+    const now = issuedAt.toISOString();
     const statements: TransactionStatement[] = [
       {
         sql: `UPDATE documents SET

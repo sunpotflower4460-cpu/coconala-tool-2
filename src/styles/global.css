@@ -380,6 +380,25 @@ a.button-primary:hover {
   color: #e0f1e9;
   margin: 0 0 1.25rem;
 }
+.first-estimate ol {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+  margin: 0.85rem 0 0;
+  padding-inline-start: 1.45rem;
+}
+.first-estimate li {
+  padding-inline-start: 0.15rem;
+}
+.first-estimate li::marker {
+  color: var(--primary);
+  font-weight: 750;
+}
+.first-estimate li span {
+  display: block;
+  color: var(--muted);
+  margin-top: 0.2rem;
+}
 .button-hero {
   background: #f4fff8;
   color: #144c3b;
@@ -854,7 +873,7 @@ fieldset {
   font-weight: 700;
   color: var(--muted);
 }
-.onboarding-step-content > form {
+.onboarding-step-fields > form {
   display: grid;
   gap: 0.15rem;
 }
@@ -893,6 +912,37 @@ fieldset {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0.55rem;
+}
+.estimate-options .field {
+  align-content: start;
+}
+.editor-client-action {
+  margin-bottom: 1rem;
+}
+.inline-client-form {
+  margin-bottom: 1rem;
+  padding: 0.8rem;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: #f8fbfa;
+}
+.inline-client-form .action-row {
+  margin-top: 0;
+}
+.editor-company .company-form-section {
+  box-shadow: none;
+}
+.editor-check {
+  margin: 0.7rem 0 0;
+  padding: 0.65rem 0.75rem;
+  border-inline-start: 3px solid var(--primary);
+  border-radius: 5px;
+  background: #e8f4ee;
+  color: var(--ink);
+  font-size: 0.9rem;
+}
+.estimate-fields [aria-invalid="true"] {
+  border-color: var(--color-danger);
 }
 .estimate-lines {
   display: grid;
@@ -991,6 +1041,20 @@ fieldset {
 }
 .document-overview .summary-total {
   margin: 0.25rem 0 0;
+}
+.issued-message {
+  display: flex;
+  gap: 0.65rem;
+  padding: 0.85rem 1rem;
+  border-radius: 10px;
+  color: var(--primary);
+  background: #e1f2e8;
+}
+.issued-message svg {
+  flex-shrink: 0;
+}
+.issued-message p {
+  margin: 0.2rem 0 0;
 }
 
 @media (max-width: 1030px) {
@@ -1240,6 +1304,15 @@ fieldset {
   .hero-paper,
   .hero-paper-back {
     width: 65px;
+  }
+}
+@media (max-width: 650px) {
+  .first-estimate ol {
+    grid-template-columns: 1fr;
+    gap: 0.7rem;
+  }
+  .estimate-options .field:has(#estimate-pricing-type) {
+    grid-column: 1 / -1;
   }
 }
 @media (prefers-reduced-motion: reduce) {

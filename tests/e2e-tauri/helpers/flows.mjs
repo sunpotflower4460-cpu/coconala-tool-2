@@ -35,10 +35,10 @@ export async function completeOnboarding(client) {
 
   await client.$("#company-name").waitForDisplayed({ timeout: 10000 });
   await client.$("#company-name").setValue("E2Eテスト工房");
-  await client.$("button=保存する").click();
+  await client.$("button=保存して次へ").click();
 
   await client.$("#onboarding-rounding-mode").waitForDisplayed({ timeout: 10000 });
-  await client.$("button=次へ").click();
+  await client.$("button=顧客・商品も先に登録する").click();
 
   await client.$("#onboarding-client-name").waitForDisplayed({ timeout: 10000 });
   await client.$("#onboarding-client-name").setValue("E2Eテスト株式会社");
@@ -52,8 +52,8 @@ export async function completeOnboarding(client) {
   await client.$("button=練習用の見積を作る").waitForDisplayed({ timeout: 10000 });
   await client.$("button=練習用の見積を作る").click();
 
-  await client.$("button=はじめる").waitForDisplayed({ timeout: 10000 });
-  await client.$("button=はじめる").click();
+  await client.$("button=練習用の下書きを開く").waitForDisplayed({ timeout: 10000 });
+  await client.$("button=練習用の下書きを開く").click();
 
   await waitForRootText(client, /E2Eテスト株式会社/, 10000);
 }

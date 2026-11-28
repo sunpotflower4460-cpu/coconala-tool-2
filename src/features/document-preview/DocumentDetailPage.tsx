@@ -1,9 +1,9 @@
-import { ArrowLeft, ArrowRight, Copy, Eye } from "lucide-react";
+import { ArrowLeft, ArrowRight, CircleCheck, Copy, Eye } from "lucide-react";
 import { DocumentStatusBadge } from "@/components/documents/DocumentTable";
 import { ConfirmDialog } from "@/components/feedback/ConfirmDialog";
 import { PageHeading } from "@/components/layout/PageHeading";
 import { useCallback, useEffect, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { convertDocument } from "@/application/commands/convert-document.command";
 import { duplicateDocument } from "@/application/commands/duplicate-document.command";
 import { updateDocumentStatus } from "@/application/commands/update-document-status.command";
@@ -26,6 +26,8 @@ const CONVERSION_TARGETS: DocumentType[] = ["invoice", "delivery_note", "receipt
 export function DocumentDetailPage() {
   const db = useDatabase();
   const navigate = useNavigate();
+  const arrival: unknown = useLocation().state;
+  const justIssued = (arrival as { justIssued?: unknown } | null)?.justIssued === true;
   const { id } = useParams<{ id: string }>();
   const documentId = Number(id);
 
@@ -154,11 +156,24 @@ export function DocumentDetailPage() {
         actions={
           <Link className="button button-primary" to={`/documents/${document.id}/print`}>
             <Eye aria-hidden="true" />
-            {isIos ? "プレビュー・PDF共有" : "印刷プレビューを開く"}
+            {isIos ? "PDFを確認・共有" : "PDF保存・印刷へ"}
           </Link>
         }
       />
       {errorMessage && <ErrorBanner message={errorMessage} />}
+      {justIssued && (
+        <div className="issued-message" role="status">
+          <CircleCheck aria-hidden="true" />
+          <div>
+            <strong>{label}を発行しました</strong>
+            <p>
+              {isIos
+                ? "「PDFを確認・共有」からお客様に送れます。"
+                : "「PDF保存・印刷へ」からPDFにしてお客様に送れます。"}
+            </p>
+          </div>
+        </div>
+      )}
       <div className="surface panel">
         <dl className="document-overview">
           <div>

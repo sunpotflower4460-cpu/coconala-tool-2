@@ -150,6 +150,20 @@
     background: var(--surface);
   }
 
+  .print-toolbar > :is(.print-guidance, [role="alert"]) {
+    flex-basis: 100%;
+  }
+
+  .print-guidance:empty {
+    display: none;
+  }
+
+  .print-guidance p {
+    margin: 0.15rem 0 0;
+    color: var(--muted);
+    font-size: 0.89rem;
+  }
+
   .print-page {
     max-width: calc(100% - 2rem);
     box-shadow: var(--shadow);

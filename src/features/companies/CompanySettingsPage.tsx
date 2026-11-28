@@ -40,9 +40,10 @@ function toNullableInt(value: string): number | null {
 
 interface CompanySettingsPageProps {
   onSaved?: () => void;
+  embedded?: boolean;
 }
 
-export function CompanySettingsPage({ onSaved }: CompanySettingsPageProps) {
+export function CompanySettingsPage({ onSaved, embedded = false }: CompanySettingsPageProps) {
   const db = useDatabase();
   const [form, setForm] = useState<FormState>(EMPTY_FORM);
   const [logoPath, setLogoPath] = useState<string | null>(null);
@@ -116,14 +117,18 @@ export function CompanySettingsPage({ onSaved }: CompanySettingsPageProps) {
 
   return (
     <div className={onSaved ? undefined : "page company-page"}>
-      <PageHeading
-        title="会社情報"
-        description={
-          onSaved
-            ? "会社名・屋号を入力して次に進みます。住所や振込先は後から登録できます。"
-            : "見積書や請求書に記載する発行元の情報です。"
-        }
-      />
+      {embedded ? (
+        <p>見積書に載せるご自身の情報です。会社名・屋号だけで登録できます。</p>
+      ) : (
+        <PageHeading
+          title={onSaved ? "発行する人の情報を登録" : "会社情報"}
+          description={
+            onSaved
+              ? "見積書に載せるご自身の会社名・屋号です。個人でお仕事をされている場合は、お名前でも登録できます。"
+              : "見積書や請求書に記載する発行元の情報です。"
+          }
+        />
+      )}
       {errorMessage && <ErrorBanner message={errorMessage} />}
       <form
         className="company-form"
@@ -262,7 +267,7 @@ export function CompanySettingsPage({ onSaved }: CompanySettingsPageProps) {
         </details>
         <div className="form-footer">
           <button type="submit" className="button-primary" disabled={saveStatus === "saving"}>
-            保存する
+            {embedded ? "会社情報を登録する" : onSaved ? "保存して次へ" : "保存する"}
           </button>
           <SaveStatus status={saveStatus} errorMessage={errorMessage ?? undefined} />
         </div>
