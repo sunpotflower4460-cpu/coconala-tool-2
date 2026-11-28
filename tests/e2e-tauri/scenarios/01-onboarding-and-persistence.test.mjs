@@ -26,9 +26,10 @@ test("初回設定を完了すると、顧客・価格表・練習見積が作�
   const draftText = await client.$("#root").getText();
   assert.match(draftText, /E2Eテスト株式会社/, "選択した顧客が表示される");
   assert.match(draftText, /E2Eテスト作業/, "登録した価格表の商品名が表示される");
-  assert.match(draftText, /小計: ￥10,000/, "税抜小計が正しく計算される");
-  assert.match(draftText, /消費税: ￥1,000/, "消費税(10%)が正しく計算される");
-  assert.match(draftText, /合計: ￥11,000/, "合計金額が正しく計算される");
+  const summaryText = await client.$('[aria-label="合計と発行操作"]').getText();
+  assert.match(summaryText, /小計\s*￥10,000/, "税抜小計が正しく計算される");
+  assert.match(summaryText, /消費税\s*￥1,000/, "消費税(10%)が正しく計算される");
+  assert.match(summaryText, /合計金額\s*￥11,000/, "合計金額が正しく計算される");
 });
 
 test("アプリを再起動しても、顧客・価格表・見積・会社情報・設定が保持される", async (t) => {
