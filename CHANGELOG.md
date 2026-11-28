@@ -6,6 +6,10 @@
 
 ### Added
 
+- ココナラ納品用ZIPの作成コマンド。Mac版DMGの公証券、アプリのDeveloper ID署名、バージョンを確認し、説明書を同梱する
+- iPhone版の初期実装。見積書1件の無料発行、iOS標準のPDF共有、StoreKitによる買い切り購入と復元に対応
+- iOS Simulator向けのGitHub ActionsビルドとiPhone実機の確認手順
+
 - 本番運用の故障モードカタログ(`docs/PRODUCTION_FAILURE_RISKS.md`)と、API・認証・通信・同時実行・データ不整合・ユーザー操作・外部障害・セキュリティの再現テスト
 - 発行確認ダイアログの連打防止
 - Phase 0: Tauri 2 + React + TypeScript + Viteのプロジェクト土台
