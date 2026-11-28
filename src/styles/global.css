@@ -1012,6 +1012,18 @@ fieldset {
     min-height: 82px;
   }
 }
+@media (max-width: 820px) {
+  .estimate-line {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .estimate-line .line-name {
+    grid-column: 1 / -1;
+  }
+  .estimate-line .icon-button {
+    grid-column: 2;
+    justify-self: end;
+  }
+}
 @media (max-width: 760px) {
   .app-shell {
     display: block;
@@ -1192,16 +1204,6 @@ fieldset {
   .list-toolbar .search-field {
     max-width: initial;
     flex-basis: 100%;
-  }
-  .estimate-line {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .estimate-line .line-name {
-    grid-column: 1 / -1;
-  }
-  .estimate-line .icon-button {
-    grid-column: 2;
-    justify-self: end;
   }
   .estimate-options {
     grid-template-columns: repeat(2, minmax(0, 1fr));
