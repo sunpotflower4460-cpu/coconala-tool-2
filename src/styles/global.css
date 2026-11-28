@@ -1084,9 +1084,10 @@ fieldset {
 .nav-open .compact-header + .nav-backdrop + .app-nav {
   position: fixed;
   z-index: 5;
-  inset: 61px 0 0 auto;
+  inset: 61px 0 auto auto;
   width: min(320px, calc(100% - 1.75rem));
-  height: auto;
+  height: calc(100vh - 61px);
+  height: calc(100dvh - 61px);
   box-shadow: -10px 0 40px #16302a30;
 }
 .nav-open .compact-header + .nav-backdrop + .app-nav .sidebar-brand {

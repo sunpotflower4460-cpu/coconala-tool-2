@@ -75,7 +75,9 @@ export function AppLayout() {
 
   useEffect(() => {
     if (!menuOpen) return;
-    nav.current?.querySelector<HTMLAnchorElement>(".nav-sections a")?.focus();
+    nav.current
+      ?.querySelector<HTMLAnchorElement>(".nav-sections a")
+      ?.focus({ preventScroll: true });
     function closeOnEscape(event: KeyboardEvent) {
       if (event.key !== "Escape") return;
       setMenuOpen(false);
