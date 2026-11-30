@@ -87,6 +87,74 @@ describe("duplicateDocument", () => {
     expect(original?.documentNumber).toBe(issued.value.documentNumber);
   });
 
+  it("複製した下書きの明細金額(amount_yen)が計算済みで保存される", async () => {
+    await saveCompany(db, {
+      displayName: "サンプル制作合同会社",
+      representativeName: null,
+      postalCode: null,
+      address: null,
+      phone: null,
+      email: null,
+      invoiceRegistrationNumber: null,
+      bankName: null,
+      bankBranchName: null,
+      bankAccountType: null,
+      bankAccountNumber: null,
+      bankAccountHolder: null,
+      logoPath: null,
+      estimateValidDays: null,
+      paymentDueDays: null,
+      defaultNote: null,
+    });
+    const client = await createClient(db, {
+      name: "サンプル株式会社",
+      contactName: null,
+      postalCode: null,
+      address: null,
+      phone: null,
+      email: null,
+      note: null,
+    });
+    if (!client.ok) throw new Error("unexpected");
+
+    const draft = await saveEstimateDraft(db, {
+      id: null,
+      clientId: client.value.id,
+      issueDate: "2026-07-16",
+      dueDate: null,
+      validUntil: null,
+      pricingType: "tax_exclusive",
+      discountYen: 0,
+      note: null,
+      lines: [
+        {
+          catalogItemId: null,
+          name: "動画編集",
+          description: null,
+          unit: "本",
+          quantity: 1,
+          unitPriceYen: 50000,
+          taxCategory: "taxable_10",
+          lineDiscountYen: 0,
+        },
+      ],
+    });
+    if (!draft.ok) throw new Error("unexpected");
+    const issued = await issueDocument(db, draft.value.header.id!);
+    if (!issued.ok) throw new Error("unexpected");
+
+    const duplicated = await duplicateDocument(db, issued.value.id);
+    expect(duplicated.ok).toBe(true);
+    if (!duplicated.ok) return;
+
+    const rows = await db.select<{ amount_yen: number }>(
+      `SELECT amount_yen FROM document_lines WHERE document_id = ?`,
+      [duplicated.value.id],
+    );
+    expect(rows).toHaveLength(1);
+    expect(rows[0]?.amount_yen).toBe(50000);
+  });
+
   it("存在しない書類の複製はエラーになる", async () => {
     const result = await duplicateDocument(db, 9999);
     expect(result.ok).toBe(false);

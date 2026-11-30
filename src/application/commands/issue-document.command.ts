@@ -11,6 +11,7 @@ import { buildCalculationSnapshot } from "@/domain/documents/snapshot";
 import type { DocumentType } from "@/domain/documents/types";
 import { calculateDocumentTotals } from "@/domain/tax/calculate-document-totals";
 import type { AppSettings } from "@/domain/shared/app-settings";
+import { toLocalIsoDate } from "@/lib/formatting/local-date";
 import { err, ok, type Result } from "@/lib/result";
 
 const PURCHASE_REQUIRED = {
@@ -62,13 +63,7 @@ export async function issueDocument(
 
     const settings = await getAppSettings(db);
     const issuedAt = new Date();
-    const issueDate =
-      document.issueDate ??
-      [
-        issuedAt.getFullYear(),
-        String(issuedAt.getMonth() + 1).padStart(2, "0"),
-        String(issuedAt.getDate()).padStart(2, "0"),
-      ].join("-");
+    const issueDate = document.issueDate ?? toLocalIsoDate(issuedAt);
     const year = Number(issueDate.slice(0, 4));
     const prefix = prefixFor(document.documentType, settings);
 
