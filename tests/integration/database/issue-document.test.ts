@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createClient, updateClient } from "@/application/commands/client.commands";
 import { issueDocument } from "@/application/commands/issue-document.command";
 import { saveCompany } from "@/application/commands/save-company.command";
@@ -207,5 +207,59 @@ describe("issueDocument", () => {
     const second = await issueDocument(db, documentId);
     expect(second.ok).toBe(false);
     if (!second.ok) expect(second.error.code).toBe("not_issuable");
+  });
+
+  it("発行予定日が未設定の場合は、当日(ローカル日付)が発行日になる", async () => {
+    const originalTz = process.env.TZ;
+    process.env.TZ = "Asia/Tokyo";
+    vi.useFakeTimers({ toFake: ["Date"] });
+    // 2026-01-01 05:00 JST = 2025-12-31 20:00 UTC。
+    // UTC日付をそのまま使うと、発行日が前日になってしまう時間帯。
+    vi.setSystemTime(new Date(2026, 0, 1, 5, 0, 0));
+    try {
+      await saveCompany(db, sampleCompany);
+      const client = await createClient(db, {
+        name: "サンプル株式会社",
+        contactName: null,
+        postalCode: null,
+        address: null,
+        phone: null,
+        email: null,
+        note: null,
+      });
+      if (!client.ok) throw new Error("unexpected");
+      const draft = await saveEstimateDraft(db, {
+        id: null,
+        clientId: client.value.id,
+        issueDate: null,
+        dueDate: null,
+        validUntil: null,
+        pricingType: "tax_exclusive",
+        discountYen: 0,
+        note: null,
+        lines: [
+          {
+            catalogItemId: null,
+            name: "動画編集",
+            description: null,
+            unit: "本",
+            quantity: 1,
+            unitPriceYen: 1000,
+            taxCategory: "taxable_10",
+            lineDiscountYen: 0,
+          },
+        ],
+      });
+      if (!draft.ok) throw new Error("unexpected");
+
+      const result = await issueDocument(db, draft.value.header.id!);
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
+      expect(result.value.issueDate).toBe("2026-01-01");
+    } finally {
+      vi.useRealTimers();
+      if (originalTz === undefined) delete process.env.TZ;
+      else process.env.TZ = originalTz;
+    }
   });
 });

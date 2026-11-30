@@ -3,6 +3,7 @@ import { documentEventStatement } from "@/application/commands/document-events.h
 import { refPreviousInsertId } from "@/application/ports/database";
 import { toAppError, type AppError } from "@/application/errors";
 import { getDocument, type DocumentDetail } from "@/application/queries/get-document.query";
+import { calculateDocumentTotals } from "@/domain/tax/calculate-document-totals";
 import { err, ok, type Result } from "@/lib/result";
 
 /** 状態を問わず、同じ種類の新しい下書きとして複製する(発行前提のconvertDocumentとは別)。 */
@@ -17,6 +18,19 @@ export async function duplicateDocument(
     }
 
     const now = new Date().toISOString();
+    const totals = calculateDocumentTotals(
+      source.lines.map((line) => ({
+        quantity: line.quantity,
+        unitPriceYen: line.unitPriceYen,
+        taxCategory: line.taxCategory,
+        lineDiscountYen: line.lineDiscountYen,
+      })),
+      {
+        discountYen: source.discountYen,
+        pricingType: source.pricingType,
+        roundingMode: source.roundingMode,
+      },
+    );
     const statements: TransactionStatement[] = [
       {
         sql: `INSERT INTO documents (
@@ -57,7 +71,7 @@ export async function duplicateDocument(
           line.unitPriceYen,
           line.taxCategory,
           line.lineDiscountYen,
-          0,
+          totals.lines[index]?.amountYen ?? 0,
         ],
       });
     }

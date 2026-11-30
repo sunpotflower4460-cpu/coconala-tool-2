@@ -148,4 +148,18 @@ describe("calculateDocumentTotals", () => {
     ];
     expect(() => calculateDocumentTotals(lines, exclusive())).toThrow(/数量/);
   });
+
+  it("明細値引きが負の場合はエラーになる", () => {
+    const lines: DocumentLineInput[] = [
+      { quantity: 1, unitPriceYen: 1000, taxCategory: "taxable_10", lineDiscountYen: -100 },
+    ];
+    expect(() => calculateDocumentTotals(lines, exclusive())).toThrow(/明細値引き/);
+  });
+
+  it("明細値引きが整数でない場合はエラーになる", () => {
+    const lines: DocumentLineInput[] = [
+      { quantity: 1, unitPriceYen: 1000, taxCategory: "taxable_10", lineDiscountYen: 99.5 },
+    ];
+    expect(() => calculateDocumentTotals(lines, exclusive())).toThrow(/明細値引き/);
+  });
 });

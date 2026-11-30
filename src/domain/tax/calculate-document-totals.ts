@@ -32,6 +32,12 @@ export function calculateDocumentTotals(
       );
     }
     const lineDiscountYen = line.lineDiscountYen ?? 0;
+    if (!Number.isInteger(lineDiscountYen) || lineDiscountYen < 0) {
+      throw new DomainError(
+        `明細値引きは0以上の円の整数である必要があります: ${lineDiscountYen}`,
+        "invalid_line_discount",
+      );
+    }
     return Math.max(0, line.unitPriceYen * line.quantity - lineDiscountYen);
   });
 

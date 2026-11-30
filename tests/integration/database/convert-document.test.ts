@@ -156,6 +156,30 @@ describe("convertDocument", () => {
     if (!result.ok) expect(result.error.code).toBe("invalid_conversion");
   });
 
+  it("変換履歴の追記に失敗しても、変換済みの書類は成功として返す", async () => {
+    const estimate = await seedIssuedEstimate(db);
+    const failingDb: DatabasePort = {
+      execute: (sql, params = []) => {
+        const isConvertedEventLog =
+          sql.includes("INSERT INTO document_events") &&
+          params.some((param) => typeof param === "string" && param.startsWith("converted_to_"));
+        if (isConvertedEventLog) {
+          return Promise.reject(new Error("履歴の追記に失敗"));
+        }
+        return db.execute(sql, params);
+      },
+      select: <T>(sql: string, params: unknown[] = []) => db.select<T>(sql, params),
+      executeTransaction: (statements) => db.executeTransaction(statements),
+    };
+
+    const result = await convertDocument(failingDb, estimate.id, "invoice");
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    const created = await getDocument(db, result.value.id);
+    expect(created?.documentType).toBe("invoice");
+  });
+
   it("下書きの見積は変換できない", async () => {
     const client = await createClient(db, {
       name: "サンプル株式会社",
