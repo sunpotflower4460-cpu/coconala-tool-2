@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Mac・Windows用: icon-ios.svg と同じ図柄を、余白と角丸を付けて描く。 -->
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1a8468"/>
+      <stop offset="1" stop-color="#0c4f3e"/>
+    </linearGradient>
+  </defs>
+  <rect x="100" y="100" width="824" height="824" rx="184" fill="url(#bg)"/>
+  <g transform="translate(100 100) scale(0.8046875)">
+    <path d="M292 180 H620 L784 344 V808 Q784 852 740 852 H292 Q248 852 248 808 V224 Q248 180 292 180 Z" fill="#ffffff"/>
+    <path d="M620 180 L784 344 H664 Q620 344 620 300 Z" fill="#bfe3d6"/>
+    <g fill="none" stroke="#126550" stroke-width="50" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M404 408 L516 540 L628 408"/>
+      <path d="M516 540 V728"/>
+      <path d="M426 576 H606"/>
+      <path d="M426 658 H606"/>
+    </g>
+  </g>
+</svg>

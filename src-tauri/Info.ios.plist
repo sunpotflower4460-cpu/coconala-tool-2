@@ -4,5 +4,14 @@
 <dict>
   <key>CFBundleDisplayName</key>
   <string>見積・請求書デスク</string>
+  <key>CFBundleDevelopmentRegion</key>
+  <string>ja</string>
+  <key>CFBundleLocalizations</key>
+  <array>
+    <string>ja</string>
+  </array>
+  <!-- 独自の暗号化を使わない(通信はAppleのStoreKitのみ)。依存を追加したら見直す。 -->
+  <key>ITSAppUsesNonExemptEncryption</key>
+  <false/>
 </dict>
 </plist>

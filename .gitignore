@@ -35,3 +35,7 @@ src-tauri/gen
 # Generated Swift package support
 src-tauri/ios-bridge/.tauri/
 src-tauri/ios-bridge/ios/.build/
+
+# App Store用のサポート・プライバシーページの生成物
+dist-appstore-site
+src-tauri/ios-bridge/ios/Package.resolved

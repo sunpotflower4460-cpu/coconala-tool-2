@@ -114,6 +114,11 @@ export function PurchasePage() {
         )}
         {message && <p role="status">{message}</p>}
         {error && <ErrorBanner message={error} />}
+        <p className="purchase-legal">
+          <Link className="text-link" to="/privacy">
+            プライバシーポリシー
+          </Link>
+        </p>
       </section>
     </div>
   );

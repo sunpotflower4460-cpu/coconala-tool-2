@@ -147,10 +147,16 @@ export function AppLayout() {
             </div>
           ))}
           {isIos && (
-            <NavLink to="/purchase" onClick={closeMenu}>
-              <CreditCard aria-hidden="true" />
-              買い切り・購入の復元
-            </NavLink>
+            <>
+              <NavLink to="/purchase" onClick={closeMenu}>
+                <CreditCard aria-hidden="true" />
+                買い切り・購入の復元
+              </NavLink>
+              <NavLink to="/about" onClick={closeMenu}>
+                <Info aria-hidden="true" />
+                アプリ情報・サポート
+              </NavLink>
+            </>
           )}
         </div>
         <div className="nav-storage">

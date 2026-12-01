@@ -1,5 +1,7 @@
 # iPhone版の実機検証と公開
 
+申請の手順と入力値は [App Store申請手順](APP_STORE_SUBMISSION.md) を参照する。対応端末はiPhoneのみ。
+
 iPhone版では、会社、顧客、価格表、帳票を端末内に保存する。見積書を1件発行してPDFを共有できるところまで無料とする。買い切り購入で2件目以降の見積と請求書・納品書・領収書を解放する。購入と復元はApple Accountで扱う。Mac版とiPhone版の帳票はPDFでやり取りできる。
 
 ## CIでの起動確認
@@ -12,7 +14,7 @@ CIの「iOS Simulator build and startup」では、ビルドしたアプリを�
 
 ```sh
 pnpm install --frozen-lockfile
-pnpm tauri ios init
+pnpm ios:setup
 pnpm tauri ios dev --open
 ```
 
@@ -29,4 +31,4 @@ pnpm tauri ios dev --open
    - 2件目の発行と帳票変換で購入画面へ進む。購入成功後に2件目を発行し、4種類の帳票を作成する。購入キャンセル・保留・復元も確認する。
    - 通信なしでの帳票作成、TestFlight更新後のデータ保持、異なるiOSバージョンでの挙動を確認する。購入の復元は利用権を対象とするため、端末間で帳票データを移す操作はPDF共有になる。
 
-4. 商品用のアプリアイコンを設定する。依存ライブラリを含め、必要なプライバシーマニフェストを確認する。プライバシーポリシーとサポート窓口のURL、プライバシー申告、年齢制限、スクリーンショット、審査手順を登録する。初回のアプリとアプリ内購入を同時に申請する。 [App Store Connectのプライバシー申告](https://developer.apple.com/help/app-store-connect/manage-app-information/manage-app-privacy/) · [初回購入商品の提出](https://developer.apple.com/help/app-store-connect/manage-submissions-to-app-review/submit-an-in-app-purchase/)
+4. アプリアイコンとプライバシーマニフェストは同梱済み。依存関係を変えたら見直す。プライバシーポリシーとサポート窓口のURL、プライバシー申告、年齢制限、スクリーンショット、審査手順を登録する。初回のアプリとアプリ内購入を同時に申請する。 [App Store Connectのプライバシー申告](https://developer.apple.com/help/app-store-connect/manage-app-information/manage-app-privacy/) · [初回購入商品の提出](https://developer.apple.com/help/app-store-connect/manage-submissions-to-app-review/submit-an-in-app-purchase/)

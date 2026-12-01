@@ -1,0 +1,12 @@
+No account or sign-in is required. The UI is Japanese. All data stays on the device.
+
+How to test
+1. On first launch, tap "初回設定をはじめる" (Start setup), enter a business name, and finish the setup.
+2. Create an estimate: add a customer, add one item with quantity and unit price, then tap "発行する" (Issue) and confirm.
+3. Open "PDFを確認・共有" (Review and share PDF) to create the PDF and show the share sheet. This first estimate is free.
+4. Create a second estimate and tap "発行する". The purchase screen appears. It is also available from the menu: "買い切り・購入の復元".
+
+In-App Purchase
+Non-consumable: com.mitsumoridesk.ios.full. One-time purchase that unlocks issuing further estimates, and creating invoices, delivery notes and receipts. "購入を復元する" restores the purchase.
+
+Privacy policy and support: menu > "アプリ情報・サポート".

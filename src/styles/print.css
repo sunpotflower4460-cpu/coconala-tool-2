@@ -127,6 +127,13 @@
   border-top: 2px solid black;
 }
 
+/* 金額(単価・金額・合計欄)は、桁の途中で折り返さない。 */
+.print-lines td:nth-child(3),
+.print-lines td:nth-child(5),
+.print-totals td {
+  white-space: nowrap;
+}
+
 .print-note {
   margin-top: 2rem;
   overflow-wrap: break-word;
@@ -182,6 +189,24 @@
 
   .ios-print .print-lines :is(th, td) {
     padding: 0.25rem;
+  }
+
+  .ios-print .print-lines th:nth-child(1) {
+    width: 29%;
+  }
+
+  .ios-print .print-lines th:nth-child(2),
+  .ios-print .print-lines th:nth-child(4) {
+    width: 13%;
+  }
+
+  .ios-print .print-lines th:is(:nth-child(3), :nth-child(5)) {
+    width: 22.5%;
+  }
+
+  .ios-print .print-totals {
+    width: auto;
+    min-width: 70%;
   }
 
   .ios-print :is(.print-header, .print-parties) {

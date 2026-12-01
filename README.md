@@ -36,6 +36,7 @@ Windows版は実機確認が完了するまで正式対応としません。CI�
 
 セットアップ手順・主要スクリプト・アーキテクチャ原則は [`CONTRIBUTING.md`](CONTRIBUTING.md) を参照してください。
 ココナラ納品用ZIPは [リリース手順](docs/RELEASE_PROCESS.md#ココナラ納品用zip)、iPhone版の実機検証とApp Store申請は [iPhone版の検証手順](docs/IPHONE_RELEASE.md) を参照してください。
+iPhone版をApp Storeへ提出する準備と残りの手順は [App Store申請手順](docs/APP_STORE_SUBMISSION.md) にまとめています。
 
 開発AIへの絶対ルールは [`CLAUDE.md`](CLAUDE.md)、リポジトリ構成は
 [`docs/01_REPOSITORY_STRUCTURE.md`](docs/01_REPOSITORY_STRUCTURE.md) にまとめています。

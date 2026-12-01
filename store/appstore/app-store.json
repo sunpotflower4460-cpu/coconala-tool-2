@@ -1,0 +1,21 @@
+{
+  "bundleId": "com.mitsumoridesk.ios",
+  "sku": "mitsumori-desk-ios",
+  "primaryLanguage": "ja",
+  "categories": { "primary": "Business", "secondary": "Productivity" },
+  "price": "Free",
+  "availability": ["JPN"],
+  "contentRights": "No third-party content",
+  "ageRating": "All questionnaire items: None / No (expected rating 4+)",
+  "appPrivacy": "Data Not Collected",
+  "exportCompliance": "No non-exempt encryption",
+  "inAppPurchases": [
+    {
+      "type": "Non-Consumable",
+      "referenceName": "Full Version",
+      "productId": "com.mitsumoridesk.ios.full",
+      "displayName": "買い切り版",
+      "description": "2件目以降の見積書と請求書・納品書・領収書を作成"
+    }
+  ]
+}
