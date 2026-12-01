@@ -1,5 +1,6 @@
 {
   "identifier": "com.mitsumoridesk.ios",
+  "version": "1.0.0",
   "build": {
     "beforeDevCommand": "pnpm dev --mode ios",
     "beforeBuildCommand": "pnpm build --mode ios"

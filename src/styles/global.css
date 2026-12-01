@@ -1450,3 +1450,76 @@ fieldset {
     line-height: 1.1;
   }
 }
+
+/* iPhone版: アプリ情報・プライバシーポリシー・ライセンス */
+.about-text h2 {
+  margin: 1.1rem 0 0.4rem;
+  font-size: 1.05rem;
+}
+.about-text > h2:first-child {
+  margin-top: 0;
+}
+.about-text,
+.about-links {
+  margin-bottom: 1rem;
+}
+.selectable {
+  overflow-wrap: anywhere;
+  user-select: text;
+  -webkit-user-select: text;
+}
+.about-links {
+  display: grid;
+}
+.about-links a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 48px;
+  color: var(--ink);
+  text-decoration: none;
+}
+.about-links a + a {
+  border-top: 1px solid var(--color-border);
+}
+.about-links svg {
+  width: 18px;
+  height: 18px;
+}
+.license-text {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.purchase-legal {
+  margin: 1rem 0 0;
+}
+.purchase-card > p[role="status"]:not(.purchase-success) {
+  margin-top: 0.8rem;
+}
+
+/* iPhone版: ステータスバーやDynamic Islandの下に本文が透けないようにする。PDF出力には影響させない。 */
+@media screen {
+  .ios body {
+    padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) 0
+      env(safe-area-inset-left, 0px);
+  }
+  .ios body::before {
+    content: "";
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 20;
+    height: env(safe-area-inset-top, 0px);
+    background: var(--canvas);
+  }
+  .ios .compact-header,
+  .ios .print-toolbar {
+    inset-block-start: env(safe-area-inset-top, 0px);
+  }
+  .ios .nav-open .compact-header + .nav-backdrop + .app-nav {
+    inset-block-start: calc(61px + env(safe-area-inset-top, 0px));
+    height: calc(100dvh - 61px - env(safe-area-inset-top, 0px));
+  }
+}

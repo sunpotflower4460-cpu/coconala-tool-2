@@ -26,6 +26,7 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm check:migrations
       - run: pnpm check:release
+      - run: pnpm check:appstore --code-only
       - run: pnpm test
 
   rust:
@@ -139,7 +140,7 @@ jobs:
         with:
           workspaces: src-tauri
       - run: pnpm install --frozen-lockfile
-      - run: pnpm tauri ios init --ci --skip-targets-install
+      - run: pnpm ios:setup
       - run: pnpm tauri ios build --ci --debug --no-sign --target aarch64-sim
       - name: Install and launch on iPhone Simulator
         run: |

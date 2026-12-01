@@ -1,5 +1,9 @@
 import { useState } from "react";
 
+import { isIos } from "@/infrastructure/ios/ios";
+
+const VERSION_SCREEN = isIos ? "アプリ情報・サポート" : "バージョン情報";
+
 interface ErrorBannerProps {
   message: string;
   code?: string;
@@ -11,7 +15,7 @@ function buildDiagnosticsText(message: string, code: string): string {
     `code: ${code}`,
     `time: ${new Date().toISOString()}`,
     `message: ${message}`,
-    "※バージョン番号は「バージョン情報」画面で確認してください。",
+    `※バージョン番号は「${VERSION_SCREEN}」画面で確認してください。`,
   ].join("\n");
 }
 

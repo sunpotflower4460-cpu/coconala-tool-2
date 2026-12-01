@@ -131,18 +131,24 @@ export async function convertDocument(
     const newId = results[0]?.lastInsertId ?? 0;
 
     // 変換先IDは変換完了後でないと確定しないため、この記録だけはトランザクション外で追記する。
-    await db.execute(
-      `INSERT INTO document_events (document_id, event_type, from_status, to_status, note, created_at)
-       VALUES (?, ?, ?, ?, ?, ?)`,
-      [
-        source.id,
-        `converted_to_${targetType}`,
-        source.status,
-        source.status,
-        `変換先の書類ID: ${newId}`,
-        now,
-      ],
-    );
+    // 追記に失敗しても書類の変換自体は完了しているため、ここではエラーを返さない。
+    // エラーを返すと、利用者が再変換して同じ書類を二重に作ってしまう。
+    try {
+      await db.execute(
+        `INSERT INTO document_events (document_id, event_type, from_status, to_status, note, created_at)
+         VALUES (?, ?, ?, ?, ?, ?)`,
+        [
+          source.id,
+          `converted_to_${targetType}`,
+          source.status,
+          source.status,
+          `変換先の書類ID: ${newId}`,
+          now,
+        ],
+      );
+    } catch {
+      // 履歴は補助情報。書類の作成結果を優先する。
+    }
 
     const created = await getDocument(db, newId);
     if (!created) {

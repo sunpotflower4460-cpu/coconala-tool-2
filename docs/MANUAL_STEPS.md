@@ -95,3 +95,15 @@
 - [ ] ココナラ運営から出品・ZIP納品・更新版提供への回答を得て記録する。文案は [正式販売前チェックリスト](HUMAN_RELEASE_CHECKLIST.md) を使う
 - [ ] 配布するDMGに公証券を付け、[納品用ZIP](RELEASE_PROCESS.md#ココナラ納品用zip)を実Macで生成し、購入者の手順でインストールする
 - [ ] 実iPhoneで帳票の発行、日本語PDF、標準共有、購入・復元を確認する。Apple開発者アカウントでの設定と検証は [iPhone版の検証手順](IPHONE_RELEASE.md) を参照
+
+## iPhone版のApp Store申請
+
+手順は [App Store申請手順](APP_STORE_SUBMISSION.md) を正とする。
+
+- [ ] `src/config/store-info.json` の販売者名・著作権表示・サポート窓口・各URL・制定日を記入する
+- [ ] プライバシーポリシーを確認し、`pnpm appstore:site` で作ったサポートページとともに公開する
+- [ ] App Store Connectで有料アプリ契約・銀行・税務を登録し、アプリとアプリ内購入を作成して価格を決める
+- [ ] アプリ名の空き、年齢制限、プライバシー申告を確認して入力する
+- [ ] 実際の価格を表示した購入画面を撮り、`store/appstore/review/iap.png` に保存する
+- [ ] アプリアイコンと掲載文・スクリーンショットを確認して承認する
+- [ ] 署名付きビルドをアップロードし、実機とTestFlightで確認してから審査へ提出する

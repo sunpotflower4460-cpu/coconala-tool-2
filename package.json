@@ -28,7 +28,13 @@
     "check:release:strict": "node scripts/verify-release.mjs --strict",
     "seed:stress": "node scripts/run-seed-stress.mjs",
     "seed:stress:ci": "node scripts/run-seed-stress.mjs --profile=ci",
-    "package:coconala:mac": "bash scripts/package-coconala-mac.sh"
+    "package:coconala:mac": "bash scripts/package-coconala-mac.sh",
+    "check:appstore": "node scripts/check-appstore.mjs",
+    "licenses:generate": "node scripts/generate-third-party-licenses.mjs",
+    "appstore:site": "node scripts/build-appstore-site.mjs",
+    "ios:setup": "node scripts/ios-setup.mjs",
+    "ios:sim:build": "bash scripts/ios-simulator-build.sh",
+    "ios:release": "bash scripts/ios-release.sh"
   },
   "dependencies": {
     "@tauri-apps/api": "^2",

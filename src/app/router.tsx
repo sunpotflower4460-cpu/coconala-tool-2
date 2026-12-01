@@ -1,6 +1,9 @@
 import { createBrowserRouter, Outlet, RouterProvider, ScrollRestoration } from "react-router-dom";
 import { AppLayout } from "@/app/AppLayout";
 import { HomePage } from "@/app/HomePage";
+import { AboutPage } from "@/features/about/AboutPage";
+import { LicensesPage } from "@/features/about/LicensesPage";
+import { PrivacyPolicyPage } from "@/features/about/PrivacyPolicyPage";
 import { CatalogFormPage } from "@/features/catalog/CatalogFormPage";
 import { CatalogListPage } from "@/features/catalog/CatalogListPage";
 import { ClientFormPage } from "@/features/clients/ClientFormPage";
@@ -72,7 +75,12 @@ const router = createBrowserRouter([
           { path: "documents/:id", element: <DocumentDetailPage /> },
           { path: "settings/company", element: <CompanySettingsPage /> },
           ...(isIos
-            ? [{ path: "purchase", element: <PurchasePage /> }]
+            ? [
+                { path: "purchase", element: <PurchasePage /> },
+                { path: "about", element: <AboutPage /> },
+                { path: "privacy", element: <PrivacyPolicyPage /> },
+                { path: "licenses", element: <LicensesPage /> },
+              ]
             : [
                 { path: "inquiries", element: <InquiryExtractionPage /> },
                 { path: "settings/ai", element: <AiSettingsPage /> },
